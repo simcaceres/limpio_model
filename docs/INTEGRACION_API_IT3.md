@@ -1,14 +1,16 @@
 # Integración con API REST (IT3): Documentos en línea
 
+> **Estado actual (2026-11-25).** Este documento describe el hito **IT3** y su servidor simulado original. Hoy `GET /documentos` lo sirve un **backend FastAPI + PostgreSQL real** en `backend/`; `tools/mock_api` queda como **contrato de referencia**. La URL ya no se escribe en `ApiConfig.kt`: se define `api.base.url` en `local.properties` (default `http://10.0.2.2:8000/`). El recuento vigente es **104/104 pruebas JVM** (33 + 71; `ApiConfigTest` tiene 4). Fuente: [BACKEND_FASTAPI_POSTGRES.md](BACKEND_FASTAPI_POSTGRES.md).
+
 ## 1. Título y resumen
 
 Esta entrega documenta la actividad **IT3** ("integración de sus aplicaciones móviles con servicios externos, utilizando API REST, HTTP GET, JSON y Retrofit") sobre el proyecto `limpio_model`, rama `entrega_hito2`.
 
 **Qué pide IT3.** Cada equipo debía elegir una funcionalidad real que hoy usara datos locales, simulados o escritos en el código, definir un endpoint de ejemplo (`GET /...`), preparar un JSON de ejemplo, crear la data class en Kotlin, crear un `ApiService` con Retrofit y conectar la solicitud con la arquitectura del proyecto (**Compose → ViewModel → Repository → ApiService → Retrofit → API**), mostrando en la interfaz al menos tres estados (**Cargando → Datos → Error**). No se exigía todavía un CRUD remoto completo.
 
-**Qué se entregó.** Se tomó la funcionalidad **Documentos** del módulo *Gestión Documental RR.HH.* (`com.example.gestiondocumental`), que antes solo existía contra Room con el sembrador local. Se agregó una **variante de solo lectura** contra una API REST `GET /documentos`, con una API simulada local (`tools/mock_api/server.py`) y una pantalla nueva, "Documentos en línea", accesible desde el inicio del módulo.
+**Qué se entregó en IT3.** Se tomó la funcionalidad **Documentos** del módulo *Gestión Documental RR.HH.* (`com.example.gestiondocumental`), que antes solo existía contra Room con el sembrador local. Se agregó una **variante de solo lectura** contra una API REST `GET /documentos`, probada entonces con una API simulada local (`tools/mock_api/server.py`) y una pantalla nueva, "Documentos en línea", accesible desde el inicio del módulo.
 
-El flujo completo queda: `DocumentosRemotosScreen` (Compose) → `DocumentosRemotosViewModel` (`StateFlow`) → `DocumentosRemotosRepository` → `DocumentosApiService` (`@GET`) → Retrofit/Gson → OkHttp → API simulada. La pantalla refleja los tres estados pedidos y aplica la matriz de permisos (RBAC) del dominio sobre los datos recibidos.
+El flujo completo queda: `DocumentosRemotosScreen` (Compose) → `DocumentosRemotosViewModel` (`StateFlow`) → `DocumentosRemotosRepository` → `DocumentosApiService` (`@GET`) → Retrofit/Gson → OkHttp → `GET /documentos`. En IT3 el último eslabón era el mock; hoy es el backend FastAPI + PostgreSQL de `backend/`. La pantalla refleja los tres estados pedidos y aplica la matriz de permisos (RBAC) del dominio sobre los datos recibidos.
 
 > Nota de alcance: esta integración es **de solo lectura** (un `GET`). La funcionalidad original de documentos sobre Room sigue existiendo y no se modificó su comportamiento.
 
@@ -28,12 +30,12 @@ El flujo completo queda: `DocumentosRemotosScreen` (Compose) → `DocumentosRemo
 ## 3. Contrato del endpoint
 
 - **Método y ruta:** `GET /documentos`.
-- **URL en el emulador:** `http://10.0.2.2:8000/documentos` (configurada en `ApiConfig.BASE_URL = "http://10.0.2.2:8000/"`).
-- **Dispositivo físico:** `10.0.2.2` solo existe en el emulador. Por USB usar `adb reverse tcp:8000 tcp:8000` y cambiar `BASE_URL` a `http://127.0.0.1:8000/`; por Wi-Fi usar la IP LAN del PC (ver sección 8).
+- **URL en el emulador:** `http://10.0.2.2:8000/documentos` (valor por defecto de `api.base.url` en `local.properties`; `ApiConfig.BASE_URL` lee `BuildConfig.API_BASE_URL`).
+- **Dispositivo físico:** `10.0.2.2` solo existe en el emulador. Por Wi-Fi usar la **IP LAN del PC que corre el backend** en `api.base.url` y agregarla al XML de red si es HTTP; por USB usar `adb reverse tcp:8000 tcp:8000` con `http://127.0.0.1:8000/`. No hace falta editar `ApiConfig.kt` ni recompilar código fuente (ver sección 8).
 - **Respuesta correcta:** `200 OK` con un **arreglo JSON** de documentos (ver ejemplo abajo).
-- **Ruta inexistente:** `404` con `{"error": "Ruta no encontrada", "ruta": "..."}` (el servidor simulado la devuelve así).
+- **Ruta inexistente:** en el mock histórico, `404` con `{"error": "Ruta no encontrada", "ruta": "..."}`; en el backend FastAPI, `404` con `{"detail": "Documento ... no encontrado."}`.
 - **Error del servidor:** `500` (Retrofit lo entrega como `HttpException` y el ViewModel muestra el código).
-- **Autenticación:** el mock **no exige** credenciales. El filtrado por rol es de cliente (ver sección 10).
+- **Autenticación:** el mock histórico **no exigía** credenciales y el filtro era de cliente. El backend real aplica RBAC en servidor: `GET` público con Bearer opcional, mutaciones solo para el rol `admin` (401/403). Ver [BACKEND_FASTAPI_POSTGRES.md](BACKEND_FASTAPI_POSTGRES.md#2-endpoints-reales).
 
 Ejemplo real (fragmento de `tools/mock_api/documentos.json`):
 
@@ -96,7 +98,7 @@ Recorrido de una consulta, de la interfaz a la API:
 4. **ApiService — `data/remote/DocumentosApiService.kt:9`.** La anotación `@GET("documentos")` describe la llamada: `suspend fun obtenerDocumentos(): List<DocumentoDto>`.
 5. **Retrofit/Gson — `data/remote/RedDocumentos.kt:24`.** Construye el `Retrofit` con `ApiConfig.BASE_URL`, un `OkHttpClient` con timeouts de 10 s y `GsonConverterFactory`; expone `RedDocumentos.api`.
 6. **OkHttp.** Ejecuta el HTTP `GET` real y devuelve la respuesta.
-7. **API.** La API simulada (`tools/mock_api/server.py`) responde el arreglo JSON de `documentos.json`.
+7. **API.** En IT3 respondía la API simulada (`tools/mock_api/server.py`) con el arreglo de `documentos.json`. Hoy responde el backend FastAPI con el mismo contrato campo a campo.
 
 Diagrama ASCII:
 
@@ -130,7 +132,8 @@ Diagrama ASCII:
                                 │  HTTP GET  http://10.0.2.2:8000/documentos
                                 ▼
 ┌──────────────────────────────────────────────────────────────────────┐
-│ API REST simulada   tools/mock_api/server.py  ->  documentos.json     │
+│ API REST (IT3: mock) tools/mock_api/server.py -> documentos.json       │
+│ API REST (hoy)      backend FastAPI + PostgreSQL -> GET /documentos     │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -142,7 +145,7 @@ Diagrama ASCII:
 |---|---|---|
 | `Cargando` | Indicador circular + "Cargando documentos..." centrado. | Estado inicial del `ViewModel` y cada vez que se llama a `cargar()`. |
 | `Datos(documentos)` | Cabecera con "Documentos recibidos: N" y "Visibles para tu rol: M"; lista de tarjetas (`LazyColumn`). Si el usuario no existe o no ve ninguno, muestra `EstadoVacio`. | La consulta terminó con `Result.success`. |
-| `Error(mensaje)` | Ícono `CloudOff`, el mensaje legible, un recordatorio de arrancar el mock y un botón **Reintentar**. | `IOException` (sin conexión), `HttpException` (código del servidor) u otro fallo. |
+| `Error(mensaje)` | Ícono `CloudOff`, el mensaje legible, una pista para revisar que el backend esté encendido y un botón **Reintentar**. | `IOException` (sin conexión), `HttpException` (código del servidor) u otro fallo. |
 
 - **Botón Reintentar:** visible solo en `Error`; llama a `vm.cargar()` (`DocumentosRemotosScreen.kt:181`).
 - **Refresh de la barra:** la `BarraSuperior` tiene una acción con ícono `Refresh` que también llama a `vm.cargar()` (`DocumentosRemotosScreen.kt:83`), disponible en cualquier estado.
@@ -192,18 +195,18 @@ Diagrama ASCII:
 5. Iniciar sesión con `ana.perez@salud.cl` / `1234` (usuaria funcionaria).
 6. En el inicio, abrir **"Documentos en línea"**. Debe verse el estado `Cargando` y luego la lista, con "Documentos recibidos: 6" y "Visibles para tu rol: N".
 7. **Forzar el estado `Error`:** detener el servidor con `Ctrl+C` y pulsar **Reintentar** (o el ícono `Refresh` de la barra). Aparece el mensaje "No se pudo conectar con la API (...)".
-8. **Volver a `Datos`:** reiniciar `python3 tools/mock_api/server.py` y pulsar **Reintentar**.
+8. **Volver a `Datos`:** reiniciar el servidor que estés usando —el mock en la reproducción histórica de IT3 o el backend FastAPI en el estado actual— y pulsar **Reintentar**.
 
 ## 8. Cambiar la URL base
 
-Se cambia en `data/remote/ApiConfig.kt` (`BASE_URL`).
+Se cambia la propiedad `api.base.url` de `local.properties` (en la raíz del repo). **No se edita `ApiConfig.kt` ni hace falta recompilar código fuente**: Gradle regenera `BuildConfig.API_BASE_URL`.
 
-| Escenario | `BASE_URL` | Notas |
+| Escenario | `api.base.url` | Notas |
 |---|---|---|
-| Emulador Android | `http://10.0.2.2:8000/` | `10.0.2.2` es el PC anfitrión visto desde el emulador. Es el valor por defecto. |
-| Dispositivo físico (USB) | `http://127.0.0.1:8000/` | Requiere `adb reverse tcp:8000 tcp:8000` antes de usar la app. |
-| Dispositivo físico (Wi-Fi) | `http://IP_DEL_PC:8000/` | Agregar esa IP a `res/xml/network_security_config.xml` (cleartext). |
-| Backend real (HTTPS) | `https://servidor/` | No requiere cleartext; conviene quitar las excepciones locales del XML. |
+| Emulador Android | `http://10.0.2.2:8000/` | Valor por defecto; `10.0.2.2` es el PC anfitrión visto desde el emulador. |
+| Dispositivo físico (USB) | `http://127.0.0.1:8000/` | Requiere `adb reverse tcp:8000 tcp:8000`. |
+| Dispositivo físico (Wi-Fi, HTTP) | `http://IP_DEL_PC:8000/` | IP LAN de quien corre el backend; agregar esa IP al `domain-config` de `res/xml/network_security_config.xml`, sin habilitar cleartext global. |
+| Backend real (HTTPS) | `https://servidor/` | No requiere tocar la whitelist de cleartext. |
 
 Ejemplo de la variable usada para el dispositivo físico por USB:
 
@@ -217,7 +220,7 @@ Las pruebas nuevas son **JVM** (no instrumentadas) y las de red usan **`MockWebS
 
 | Archivo | Cantidad | Qué cubre |
 |---|---|---|
-| `ApiConfigTest.kt` | 5 | Regresión de la `BASE_URL`: valor exacto `http://10.0.2.2:8000/`, terminación en `/`, endpoint `documentos`, composición `http://10.0.2.2:8000/documentos` y rechazo de `127.0.0.1`/`localhost`. Añadidas en `d648c7e` junto con la corrección de la URL. |
+| `ApiConfigTest.kt` | 4 (antes 5) | Regresión de las invariantes de la URL configurable: termina en `/`, no usa `localhost`/`127.0.0.1`, endpoint `documentos` y la URL compuesta termina en `/documentos`. Añadidas en `d648c7e`; ajustadas cuando la URL pasó a `local.properties`. |
 | `DocumentoDtoTest.kt` | 6 | Deserialización y mapeo de todos los campos; `archivoNombre` ausente → `null`; categoría desconocida, estado desconocido, `id` cero y título vacío lanzan `IllegalArgumentException`. |
 | `DocumentosRemotosRepositoryTest.kt` | 4 | Éxito ordenado por `id` y ruta `/documentos` correcta; `500` → `HttpException`; JSON malformado → `failure`; categoría inválida → `failure` con mensaje "Categoria desconocida". |
 | `DocumentosRemotosViewModelTest.kt` | 4 | Estado inicial `Cargando` y luego `Datos`; `IOException` → `Error` con mensaje de conexión; reintentar tras error vuelve a llamar la API y pasa a `Datos`; `HttpException` 503 → `Error` con el código. |
@@ -228,15 +231,15 @@ Comando:
 ./gradlew :app:testDebugUnitTest --console=plain --no-daemon
 ```
 
-**Recuento corregido:** la suite al cierre de IT3 (`d648c7e`) tenia **95 pruebas** (antes 76; +14 de IT3 y +5 de `ApiConfigTest`). Bienestar 33 y Gestión Documental 62 (43 previas + 14 de IT3 + 5 de regresión de `BASE_URL`). El informe original de IT3 cito 90/90 porque su inventario omitia `ApiConfigTest`, que se havia anadido en el mismo commit `d648c7e` que corrigio la URL (`git grep '@Test' d648c7e -- 'app/src/test/**/*.kt'` da 95). La suite JVM actual es de **105 pruebas, 0 fallos** (33 de bienestar + 72 de gestión documental) tras añadir las 10 de `SesionRepositoryTest` en el cierre de hardening (`8832145`, 19 de noviembre de 2026). Además hay 9 pruebas instrumentadas compiladas (8 de Room + 1 smoke Compose), no ejecutadas por falta de `adb`/dispositivo.
+**Recuento corregido:** la suite al cierre de IT3 (`d648c7e`) tenia **95 pruebas** (antes 76; +14 de IT3 y +5 de `ApiConfigTest`). Bienestar 33 y Gestión Documental 62 (43 previas + 14 de IT3 + 5 de regresión de `BASE_URL`). El informe original de IT3 cito 90/90 porque su inventario omitia `ApiConfigTest`, que se havia anadido en el mismo commit `d648c7e` que corrigio la URL (`git grep '@Test' d648c7e -- 'app/src/test/**/*.kt'` da 95). Tras el cierre de hardening (`8832145`, 19 de noviembre de 2026) la suite fue de 105 pruebas (33 + 72). La suite JVM **actual es de 104 pruebas, 0 fallos** (33 de bienestar + 71 de gestión documental): `ApiConfigTest` pasó de 5 a 4 al hacer la URL configurable. Además hay 9 pruebas instrumentadas compiladas (8 de Room + 1 smoke Compose), no ejecutadas por falta de `adb`/dispositivo.
 
 > Configuración relacionada: `app/build.gradle.kts` declara `testOptions { unitTests.isReturnDefaultValues = true }` para que los tests JVM con `kotlinx-coroutines-test` corran sin `Looper` de Android; `androidx.test:core` y `androidx.test:runner` están alineados a `1.6.1` en `gradle/libs.versions.toml` (ADR `ab094bb8`).
 
 ## 10. Limitaciones y siguientes pasos
 
-1. **El mock no exige autenticación y el filtrado RBAC es de cliente.** En un backend real la autorización debe aplicarse en el servidor; el filtro de la pantalla solo decide qué mostrar, no qué se entrega.
+1. **Resolver (antes pendiente):** el mock no exigía autenticación y el filtrado RBAC era de cliente. El backend FastAPI real ya aplica autorización en servidor (401/403 con roles `admin`/`cliente`); el filtro de la pantalla solo decide qué mostrar.
 2. **Gson no respeta la nulabilidad estricta de Kotlin.** Un `null` en un campo marcado como no nulo (`String`, `Long`) puede colarse sin error de compilación; conviene `@Nullable`/validaciones o un `TypeAdapter`.
-3. **Aún no hay POST ni CRUD remoto.** La integración es de solo lectura (`GET`). Crear, editar o eliminar sigue siendo local (Room).
+3. **Resuelto:** el backend real ya expone `POST`/`GET{id}`/`PUT`/`DELETE` sobre `/documentos` con RBAC de administrador. La pantalla IT3 sigue siendo de solo lectura; la edición local sobre Room continúa existiendo.
 4. **Pendiente regenerar HTML/PDF.** Este cambio documental no regeneró `docs/informe_arquitectura.html` ni `docs/INFORME_ARQUITECTURA.pdf` (ver nota al final de `docs/INTEGRACION.md`).
 5. **Pruebas instrumentadas sin ejecutar.** El cierre de hardening añadió 8 pruebas de siembra Room y 1 smoke Compose que compilan (`assembleDebugAndroidTest`), pero el entorno no tiene `adb`/dispositivo y no se ejecutaron. Tampoco hay tests instrumentados que exercise la pantalla "Documentos en línea" contra el mock.
 
@@ -314,7 +317,7 @@ Todos los comandos usados para investigar, implementar y verificar IT3, agrupado
 | `lemoria flow step 1c8bfe20-cc11-4429-8532-280c5d1720b2 document --status completed --output "..."` | Registrar el paso `document`. |
 | `lemoria flow step 1c8bfe20-cc11-4429-8532-280c5d1720b2 vault_sync --status completed --output "..."` | Registrar el paso `vault_sync`. |
 | `lemoria flow step 1c8bfe20-cc11-4429-8532-280c5d1720b2 consolidate --status completed --output "..."` | Registrar el paso `consolidate`. |
-| `lemoria decision log 136316a2-36dd-43b5-aa80-05b9e97d3f22 -t "..." -d "..." -r "..."` | Registrar una decisión técnica (p. ej. usar API simulada local con `10.0.2.2`). |
+| `lemoria decision log 136316a2-36dd-43b5-aa80-05b9e97d3f22 -t "..." -d "..." -r "..."` | Registrar una decisión técnica (p. ej. usar backend FastAPI con URL configurable desde `local.properties`). |
 | `lemoria task create 136316a2-36dd-43b5-aa80-05b9e97d3f22 1c8bfe20-cc11-4429-8532-280c5d1720b2 --title "..." --description "..."` | Crear cada una de las 9 tareas del flujo. |
 | `lemoria vault sync 136316a2-36dd-43b5-aa80-05b9e97d3f22` | Exportar el proyecto al vault en markdown. |
 | `lemoria flow status 1c8bfe20-cc11-4429-8532-280c5d1720b2` | Verificar el estado de todos los pasos del flujo. |
@@ -327,13 +330,15 @@ Todos los comandos usados para investigar, implementar y verificar IT3, agrupado
 | `./gradlew :app:testDebugUnitTest --console=plain --no-daemon` | Ejecutar la suite unitaria de debug. |
 | `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --console=plain --no-daemon` | Compilar y probar en un solo paso; terminó con `BUILD SUCCESSFUL`. |
 | `ls app/build/test-results/testDebugUnitTest/*.xml` | Listar los reportes XML por clase de test. |
-| `grep -c "<testcase" app/build/test-results/testDebugUnitTest/*.xml` | Contar pruebas por archivo para verificar el total (95 al cierre de IT3; 105 tras el hardening). |
+| `grep -c "<testcase" app/build/test-results/testDebugUnitTest/*.xml` | Contar pruebas por archivo para verificar el total (95 al cierre de IT3; 105 tras el hardening; 104 en el estado vigente). |
 
-### 12.4 API simulada
+### 12.4 API simulada (comandos históricos de IT3)
+
+> Estos comandos arrancaban el mock de referencia. Para el backend real, ver [BACKEND_FASTAPI_POSTGRES.md](BACKEND_FASTAPI_POSTGRES.md#4-arranque-en-linux).
 
 | Comando | Para qué sirvió |
 |---|---|
-| `python3 tools/mock_api/server.py` | Arrancar la API simulada en el puerto 8000. |
+| `python3 tools/mock_api/server.py` | Arrancar el mock histórico de referencia en el puerto 8000 (para el backend real, ver guía de FastAPI). |
 | `curl -s http://127.0.0.1:8000/documentos` | Ver el JSON de documentos que consume la app. |
 | `curl -s http://127.0.0.1:8000/health` | Comprobar que el servidor está vivo. |
 | `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/nope` | Confirmar que una ruta inexistente devuelve `404`. |
@@ -352,7 +357,7 @@ Todos los comandos usados para investigar, implementar y verificar IT3, agrupado
 
 | Comando | Para qué sirvió |
 |---|---|
-| `adb reverse tcp:8000 tcp:8000` | Redirigir el puerto 8000 del dispositivo al PC, para que `127.0.0.1:8000` en el teléfono llegue al mock. |
+| `adb reverse tcp:8000 tcp:8000` | Redirigir el puerto 8000 del dispositivo al PC, para que `127.0.0.1:8000` en el teléfono llegue al servidor (mock histórico o backend real). |
 
 ## 13. Cómo explicarlo al docente
 
@@ -364,4 +369,4 @@ Respuestas breves a las preguntas del caso:
 - **¿Cómo se transforma en una data class?** `DocumentoDto` (con `@SerializedName`) recibe el JSON vía Gson; el método `aModelo()` valida y convierte a `Documento` de dominio.
 - **¿Cómo Retrofit realiza la solicitud?** `RedDocumentos` construye el `Retrofit` con la URL base, un `OkHttpClient` y `GsonConverterFactory`; la interfaz `DocumentosApiService` con `@GET("documentos")` genera la llamada `suspend` que el repositorio invoca en `Dispatchers.IO`.
 - **¿Cómo ViewModel/StateFlow entrega el resultado a Compose?** `DocumentosRemotosViewModel` publica `DocumentosRemotosUiState` en un `StateFlow`; la pantalla lo observa con `collectAsStateWithLifecycle()` y recompone según el estado.
-- **¿Cómo responde la interfaz ante carga, éxito o error?** `Cargando` muestra el indicador; `Datos` muestra la lista filtrada por rol (con conteos de recibidos y visibles); `Error` muestra el mensaje, la ayuda del mock y el botón **Reintentar**.
+- **¿Cómo responde la interfaz ante carga, éxito o error?** `Cargando` muestra el indicador; `Datos` muestra la lista filtrada por rol (con conteos de recibidos y visibles); `Error` muestra el mensaje, una pista para revisar el servidor y el botón **Reintentar**.

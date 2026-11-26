@@ -2,6 +2,8 @@
 
 Registro cronológico de decisiones técnicas, verificación y trazabilidad del repo `limpio_model`. PostgreSQL (Lemoria) es la fuente de verdad; este archivo es su reflejo legible en el repositorio.
 
+> **Estado vigente (2026-11-25):** la API de documentos es un **backend FastAPI + PostgreSQL real** (`backend/`); `tools/mock_api` queda como contrato de referencia. La suite JVM es de **104/104 pruebas** (33 bienestar + 71 gestión documental; `ApiConfigTest` tiene 4 pruebas desde que la URL sale de `local.properties`). Las secciones fechadas del 19-11-2026 conservan las cifras de su momento (105 = 33 + 72). Guías actuales: [BACKEND_FASTAPI_POSTGRES.md](BACKEND_FASTAPI_POSTGRES.md) y [RELEASE_FIRMADA.md](RELEASE_FIRMADA.md).
+
 ---
 
 ## Flujo de trabajo SDD con Lemoria (manual de traspaso)
@@ -51,6 +53,18 @@ Inclúyelos en reportes y trazabilidad cuando corresponda:
 - **Tareas de esta entrega documental:** auditoría `f4b1d51e-13e2-4878-9164-38b2bda8b9f6`, guía de estudio `4ad8e55f-e7bd-46bc-925e-f75f64593621`, notas técnicas `815d9c90-62b7-4737-82e7-c2e85026aafc`, README `c20ea3bb-cc8c-4ab2-8734-64bf7fefa54f`, mock API README `bf4cb5cc-f359-4aa5-bcda-86c2e5ea772d`.
 - **Cierre de hardening previo (registrado):** PRD `045a2de8-e11f-4286-930f-ed582728e411`, conversación `9b337131-5f44-49d8-b4f1-8edad505507b`, flujo SDD con pasos `prd`, `tasks`, `implement`, `test`, `review`, `commit` completados; commit `8832145` (hardening b/c/d) y `8595fb9` (docs del hardening) aún **sin push** por falta de credenciales HTTPS. Detalle en la sección fechada más abajo.
 
+
+---
+
+## [2026-11-25] Backend real, URL configurable y release firmada
+
+- **Backend FastAPI + PostgreSQL** en `backend/`: `app/main.py` (CORS, lifespan, `/health`, `/docs`), `app/routers/documentos.py` (CRUD), `app/routers/auth.py` (login), `app/schemas.py` (alias camelCase identicos a `DocumentoDto.kt`), `app/security.py` (PBKDF2 + JWT HS256), `app/dependencies.py` (401/403), `app/seed.py` (siembra idempotente desde `tools/mock_api/documentos.json`) y `db/schema.sql`. El mock de `tools/mock_api` queda como **contrato de referencia**, no como API en uso. Usuarios **demo académico**: `admin`/`admin123` y `cliente`/`cliente123`; no son credenciales reales.
+- **Verificación backend:** `pytest -q` → 4/4; 36/36 comprobaciones HTTP sobre uvicorn; `GET /documentos` identico campo a campo al JSON de referencia. `docker-compose.yml` entrega **PostgreSQL 17 en el host 5432** (Windows); la base local de verificación de este equipo es **PostgreSQL 16.15 en 5433**.
+- **Configuración Android:** `app/build.gradle.kts` genera `BuildConfig.API_BASE_URL` desde `api.base.url` de `local.properties` (default `http://10.0.2.2:8000/`). `ApiConfig.kt` ya no contiene la IP; `ApiConfigTest` pasó de 5 a 4 pruebas y valida invariantes. Con HTTPS no se toca cleartext; con HTTP a una IP LAN se agrega esa IP al `domain-config` de `network_security_config.xml`, sin habilitar cleartext global.
+- **Release:** `assembleRelease` → `BUILD SUCCESSFUL`; APK en `app/build/outputs/apk/release/app-release.apk` firmado con keystore externo `/home/simon/Descargas/limpio_moviles-release.jks` (alias `appRelease`, RSA 2048, 10 000 días), credenciales en archivo local separado y `local.properties` (no versionados). `apksigner verify --verbose --print-certs` → `Verifies`, esquema v2, DN `CN=Limpio Moviles Release, OU=DSY1105, O=limpio_moviles, L=Santiago, ST=RM, C=CL`. **Pendiente:** instalación y prueba desde launcher (sin evidencia del estudiante).
+- **Tests Android:** 104/104 JVM (33 + 71), 0 fallos; 9 instrumentadas compiladas y sin ejecutar por falta de `adb`/dispositivo.
+- **ADRs relacionados:** `d6faef0d` FastAPI multiplataforma, `95f3ddab` PostgreSQL, `8bbab104` puerto configurable, `1050ce35` esquema/seed, `d2173959` siembra idempotente, `9612265c` / `768fe03c` BASE_URL configurable, `47f2ccb3` / `11ac4aab` firma release.
+- **Documentación:** [BACKEND_FASTAPI_POSTGRES.md](BACKEND_FASTAPI_POSTGRES.md), [RELEASE_FIRMADA.md](RELEASE_FIRMADA.md), README actualizado. Corrección de review: las guías ya no describen la API como simulada ni piden editar `ApiConfig.kt` para cambiar de red; el recuento vigente es 104.
 
 ---
 
@@ -121,7 +135,7 @@ Inclúyelos en reportes y trazabilidad cuando corresponda:
 
 | Ítem | Resultado |
 |---|---|
-| `./gradlew :app:testDebugUnitTest` | **105 pruebas JVM, 0 fallos** (33 bienestar + 72 gestión documental; +10 nuevas de `SesionRepositoryTest`). |
+| `./gradlew :app:testDebugUnitTest` | **104 pruebas JVM, 0 fallos** en el estado vigente (33 bienestar + 71 gestión documental). En el cierre del hardening fueron 105 (33 + 72; +10 de `SesionRepositoryTest`); después `ApiConfigTest` pasó de 5 a 4 pruebas al configurar la URL. |
 | `./gradlew :app:assembleDebugAndroidTest` | `BUILD SUCCESSFUL`: 9 instrumentadas compiladas (8 `SembradorInstrumentedTest` + 1 `PortalSmokeTest`). |
 | `./gradlew :app:connectedDebugAndroidTest` | **No ejecutado**: el entorno no tiene `adb` ni dispositivo/emulador conectado. |
 
@@ -129,12 +143,12 @@ Otros datos del entorno de verificación: JVM 21, Android SDK en `/home/simon/An
 
 ### Inventario de tests
 
-**JVM (105):**
+**JVM (104):**
 
 | Módulo | Cantidad | Archivos nuevos / relevantes |
 |---|---|---|
 | Bienestar | 33 | `RegistroValidatorTest` 9, `ResumenCalculatorTest` 4, `RegistroCsvExporterTest` 8, `RegistroRepositoryTest` 5, `RegistroViewModelTest` 7. |
-| Gestión documental | 72 | `ApiConfigTest` 5, `SesionRepositoryTest` 10, `ValidadoresTest` 4, `PermisosTest` 7, `PermisosCargaTest` 9, `FlujoModificacionTest` 6, `ReportesTest` 9, `ArchivosMimeTest` 8, `DocumentoDtoTest` 6, `DocumentosRemotosRepositoryTest` 4, `DocumentosRemotosViewModelTest` 4. |
+| Gestión documental | 71 | `ApiConfigTest` 4 (invariantes de la URL; antes 5), `SesionRepositoryTest` 10, `ValidadoresTest` 4, `PermisosTest` 7, `PermisosCargaTest` 9, `FlujoModificacionTest` 6, `ReportesTest` 9, `ArchivosMimeTest` 8, `DocumentoDtoTest` 6, `DocumentosRemotosRepositoryTest` 4, `DocumentosRemotosViewModelTest` 4. |
 
 **Instrumentados (9, compilados no ejecutados):**
 

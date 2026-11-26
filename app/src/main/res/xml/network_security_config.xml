@@ -7,6 +7,14 @@
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
 
+    <!--
+      Dispositivo fisico por Wi-Fi: agregar aqui la IP LAN del PC que corre el
+      backend, por ejemplo:
+          <domain includeSubdomains="false">192.168.1.10</domain>
+      y definir api.base.url=http://192.168.1.10:8000/ en local.properties.
+      No cambiar <base-config cleartextTrafficPermitted="false"/> a true:
+      el trafico en claro solo se permite para los dominios enumerados.
+    -->
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">10.0.2.2</domain>
         <domain includeSubdomains="false">localhost</domain>

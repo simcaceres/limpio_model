@@ -2,6 +2,8 @@
 
 Esta guía explica el proyecto tal como está escrito en el código. Está pensada como **material de traspaso y replicación** para alguien que no sabe nada de Android, Kotlin ni de este repositorio: primero explica lo básico y después entra al detalle técnico.
 
+> **Estado vigente (2026-11-25):** la sincronización de **bienestar** sigue siendo simulada con `FakeLemacApi`, pero la funcionalidad **Documentos en línea** consume un **backend FastAPI + PostgreSQL real** (`backend/`); `tools/mock_api` es el contrato de referencia histórico. Las notas de 2026-11-19 conservan la cifra de aquel momento (105 = 33 + 72); hoy la suite JVM es de **104/104** (33 + 71; `ApiConfigTest` tiene 4). La URL sale de `api.base.url` en `local.properties`: no se edita `ApiConfig.kt`. Ver [BACKEND_FASTAPI_POSTGRES.md](BACKEND_FASTAPI_POSTGRES.md) y [RELEASE_FIRMADA.md](RELEASE_FIRMADA.md).
+
 **Identificadores de trazabilidad (Lemoria / SDD):**
 - `project-id`: `136316a2-36dd-43b5-aa80-05b9e97d3f22`
 - `prd-id`: `c46eb0c9-d681-40b3-99fb-c2336db498d6`
@@ -76,17 +78,20 @@ limpio_model/                         ← Raíz del repositorio (proyecto Androi
 │       │   │       └── viewmodel/            ← ViewModels de sesión, documentos, usuarios, auditoría.
 │       │   └── res/                          ← Recursos: textos (`values/strings.xml`), temas, iconos,
 │       │                                     ←   y XML de backup/red/paths (`xml/*.xml`).
-│       ├── test/java/com/example/            ← Pruebas unitarias JVM (105): `limpio_moviles` + `gestiondocumental`.
+│       ├── test/java/com/example/            ← Pruebas unitarias JVM (104): `limpio_moviles` + `gestiondocumental`.
 │       └── androidTest/java/com/example/     ← Pruebas instrumentadas (9, requieren emulador/adb para correr).
 ├── docs/                                     ← Documentación del proyecto (guías, notas, informes, ADRs en texto).
 │   ├── GUIA_ESTUDIO.md                       ← Esta guía (estudio + traspaso para principiantes).
 │   ├── NOTAS_TECNICAS.md                     ← Flujo SDD con Lemoria, ADRs y trazabilidad.
 │   ├── DISERTACION.md                        ← Guion de exposición.
 │   ├── INTEGRACION.md                        ← Cómo se unificaron los dos módulos.
-│   ├── INTEGRACION_API_IT3.md                ← Detalle de la integración REST (IT3).
-│   └── INFORME_ARQUITECTURA.pdf              ← Informe de arquitectura en PDF.
+│   ├── INTEGRACION_API_IT3.md                ← Detalle histórico de la integración REST (IT3).
+│   ├── BACKEND_FASTAPI_POSTGRES.md           ← Backend real: endpoints, BD, arranque y red.
+│   ├── RELEASE_FIRMADA.md                    ← APK release, firma y checklist Semana 15.
+│   └── INFORME_ARQUITECTURA.pdf              ← Informe de arquitectura en PDF (instantánea histórica).
+├── backend/                                  ← Backend FastAPI + PostgreSQL (`app/`, `db/`, `tests/`).
 ├── tools/
-│   └── mock_api/                             ← API simulada local (Python): `server.py`, `documentos.json`, README.
+│   └── mock_api/                             ← Contrato de referencia histórico: `server.py`, `documentos.json`, README.
 ├── gradle/                                   ← Versiones y wrapper de Gradle (`libs.versions.toml`, wrapper).
 ├── build.gradle.kts                          ← Configuración raíz de Gradle.
 ├── settings.gradle.kts                       ← Nombre del proyecto y módulos incluidos (`:app`).
@@ -117,11 +122,12 @@ Lemac DataLab es una aplicación de autorregistro. La persona elige uno de cuatr
 
 El proyecto es un MVP académico:
 
-- No hay backend real: la sincronización es simulada con `FakeLemacApi`.
-- No hay autenticación ni cuentas.
-- Los datos se guardan localmente con Room y `SharedPreferences`.
+- **Bienestar:** no hay backend; la sincronización es simulada con `FakeLemacApi` y los datos no salen del dispositivo salvo exportación CSV local.
+- **Documentos:** sí hay backend real FastAPI + PostgreSQL; la pantalla "Documentos en línea" consume `GET /documentos` (ver [BACKEND_FASTAPI_POSTGRES.md](BACKEND_FASTAPI_POSTGRES.md)).
+- No hay autenticación ni cuentas en bienestar; gestión documental tiene login local y el backend expone login demo con JWT.
+- Los datos de bienestar se guardan localmente con Room y `SharedPreferences`.
 - Los registros se pueden exportar a un archivo CSV local mediante el selector de documentos del sistema (SAF); no se sube nada a la nube.
-- La app no declaraba el permiso `INTERNET` ni permisos de almacenamiento (antes de IT3). Desde IT3 sí declara `INTERNET` para la API REST simulada de documentos; el cleartext queda restringido a `10.0.2.2`, `localhost` y `127.0.0.1` (ver [INTEGRACION_API_IT3.md](INTEGRACION_API_IT3.md)).
+- La app no declaraba el permiso `INTERNET` ni permisos de almacenamiento (antes de IT3). Desde IT3 declara `INTERNET` para `GET /documentos`; hoy apunta al backend real. El cleartext queda restringido a `10.0.2.2`, `localhost` y `127.0.0.1`, más la IP LAN que se añada explícitamente; con HTTPS no hay que ampliar la lista.
 - Los textos de la interfaz aclaran que se usan datos ficticios o sintéticos y que la app no es diagnóstico ni tratamiento.
 
 La aplicación tiene una sola `Activity` (`MainActivity`) y toda la interfaz se escribe con Jetpack Compose. La navegación se resuelve con Navigation Compose dentro de un `NavHost`.
@@ -186,10 +192,10 @@ Si eres nuevo, piensa en la app como un restaurante:
 | **ViewModel** | El jefe de sala: coordina pedidos y recuerda el estado | `app/src/main/java/com/example/limpio_moviles/viewmodel/RegistroViewModel.kt` (y su Factory) | Guarda el estado de la pantalla, valida, llama a repositorios y lanza tareas en segundo plano (`viewModelScope`). |
 | **Repository** (repositorio) | La despensa organizada: decide de dónde sacar/guardar cada cosa | `app/src/main/java/com/example/limpio_moviles/data/repository/RegistroRepository.kt`, `PerfilRepository.kt` (+ implementación `PerfilRepositorySharedPreferences.kt`) | Ofrece operaciones simples ("guardar registro", "cargar perfil") y oculta si el dato viene de Room, de un archivo o de una API. |
 | **Room / DAO / Entity** (base local) | El archivo/caja fuerte del local | `app/src/main/java/com/example/limpio_moviles/data/local/LemacDatabase.kt` (base `lemac_datalab.db`), `RegistroDao.kt` (consultas), `RegistroEntity.kt` (tabla `registros`) | Guarda y lee datos persistentes en el dispositivo con SQLite a través de Room. |
-| **Red / Retrofit (y API simulada)** | El mensajero que pide datos afuera | Bienestar: `data/remote/LemacApi.kt` / `FakeLemacApi` (simulada en memoria, sin red). Gestión: `app/src/main/java/com/example/gestiondocumental/data/remote/ApiConfig.kt`, `DocumentosApiService.kt` (`@GET("documentos")`), `DocumentoDto.kt`, `RedDocumentos.kt` (Retrofit+Gson+OkHttp) contra `tools/mock_api/server.py` | Bienestar simula sincronización (700 ms). Gestión consume `GET /documentos` de una API REST local y muestra Cargando/Datos/Error. |
+| **Red / Retrofit (backend real de documentos)** | El mensajero que pide datos afuera | Bienestar: `data/remote/LemacApi.kt` / `FakeLemacApi` (simulada en memoria, sin red). Gestión: `app/src/main/java/com/example/gestiondocumental/data/remote/ApiConfig.kt`, `DocumentosApiService.kt` (`@GET("documentos")`), `DocumentoDto.kt`, `RedDocumentos.kt` (Retrofit+Gson+OkHttp) contra el backend FastAPI en `backend/` | Bienestar simula sincronización (700 ms). Gestión consume `GET /documentos` del backend real y muestra Cargando/Datos/Error. |
 | **Application** (punto de arranque global) | El encargado que abre el local y prepara todo | `app/src/main/java/com/example/limpio_moviles/LemacApplication.kt` (declarada en `app/src/main/AndroidManifest.xml`) | Crea canales de notificación, bases y repositorios de ambos módulos, y lanza la siembra de datos demo de gestión (en segundo plano, tolerante a fallos). |
 | **Notificaciones y recordatorios** | El timbre que avisa al usuario | `app/src/main/java/com/example/limpio_moviles/util/NotificacionHelper.kt`, `RecordatorioScheduler.kt`, `RecordatorioWorker.kt` (y canal creado en `LemacApplication`) | Programan y muestran recordatorios (WorkManager). Texto genérico, sin datos sensibles. |
-| **Mock API (servidor simulado)** | Un "servidor de mentira" en tu PC para practicar | `tools/mock_api/server.py` y `tools/mock_api/documentos.json` (ver [tools/mock_api/README.md](../tools/mock_api/README.md)) | Sirve `GET /documentos` con datos ficticios para la pantalla "Documentos en línea". No es un backend real en Internet. |
+| **Mock API (contrato histórico)** | Un "servidor de mentira" que se usó en IT3 | `tools/mock_api/server.py` y `tools/mock_api/documentos.json` (ver [tools/mock_api/README.md](../tools/mock_api/README.md)) | Sirvió `GET /documentos` con datos ficticios; hoy el backend real respeta el mismo contrato. No es el backend que debe arrancarse para la app. |
 
 > El módulo de **Gestión Documental** repite el mismo patrón en su propio paquete `com.example.gestiondocumental` con su base `gestion_documental.db` (DAOs/entidades en `data/local`, `Sembrador.kt` para datos demo, repositorios y ViewModels propios).
 
@@ -1281,7 +1287,7 @@ Detalles:
 - La app **no declara `CAMERA`**. La foto de perfil se captura delegando en la app de camara del sistema mediante un Intent `ACTION_IMAGE_CAPTURE` con `EXTRA_OUTPUT` hacia un archivo temporal propio, compartido con un `FileProvider` (`com.example.limpio_moviles.fileprovider`, `exported="false"`, `grantUriPermissions="true"`): la app externa accede al hardware con sus propios permisos y esta app solo recibe el resultado. Si la camara no esta disponible o la captura se cancela, se muestra "No se capturo la foto" y la app sigue funcionando.
 - El manifiesto declara `android.hardware.camera` con `required="false"`, por lo que la app puede instalarse en dispositivos sin camara.
 - No se pide permiso de almacenamiento: la foto se guarda en `filesDir`.
-- No se declara `INTERNET` para el módulo de bienestar; su sincronizacion es local y simulada (antes de IT3). Desde IT3 el manifiesto sí declara `INTERNET`, pero solo para la API REST simulada de documentos del módulo de gestión documental (cleartext limitado a `10.0.2.2`, `localhost` y `127.0.0.1`).
+- No se declara `INTERNET` para el módulo de bienestar; su sincronizacion es local y simulada. Desde IT3 el manifiesto sí declara `INTERNET` para los documentos del módulo de gestión; hoy apunta al backend FastAPI real. El cleartext está limitado a `10.0.2.2`, `localhost` y `127.0.0.1`, más la IP LAN que se añada al XML; con HTTPS no hay que ampliar la lista.
 - No se usan alarmas exactas ni `SCHEDULE_EXACT_ALARM`; el recordatorio usa WorkManager.
 - Como `minSdk` es 33, todas las versiones soportadas son Android 13 o superior; los chequeos de version en `NotificacionHelper` son defensivos, pero no cambian el comportamiento en la practica.
 
@@ -1291,7 +1297,9 @@ Detalles:
 
 > Nota de hardening (19 de noviembre de 2026): la suite JVM quedo en **105 pruebas** (33 de bienestar + 72 de gestion documental; +5 de `ApiConfigTest` y +10 de `SesionRepositoryTest`) y se agregaron **9 pruebas instrumentadas** (8 de siembra Room + 1 smoke Compose), compiladas pero no ejecutadas porque `adb` no está en el PATH y no hay dispositivo/emulador conectado. Detalle en [NOTAS_TECNICAS.md](NOTAS_TECNICAS.md).
 
-La app unificada tiene **105 pruebas unitarias JVM** con JUnit 4: 33 del modulo de bienestar, en `app/src/test/java/com/example/limpio_moviles/` (9 del validador, 4 del resumen, 8 del generador CSV, 5 del repositorio con DAO falsificado y 7 del ViewModel en JVM), y 72 del modulo de gestion documental, en `app/src/test/java/com/example/gestiondocumental/` (5 de regresion de `BASE_URL`, 10 de sesion, 4 de validadores, 7 de permisos, 9 de carga de permisos, 6 del flujo de modificacion, 9 de reportes, 8 de tipos MIME, 6 del contrato JSON de IT3, 4 del repositorio remoto con `MockWebServer` y 4 del ViewModel remoto). Esta seccion detalla las del modulo de bienestar y las nuevas de hardening; el desglose completo de gestion esta en el README, en [INTEGRACION.md](INTEGRACION.md), en [INTEGRACION_API_IT3.md](INTEGRACION_API_IT3.md) y en [NOTAS_TECNICAS.md](NOTAS_TECNICAS.md).
+> Nota vigente (25 de noviembre de 2026): la suite JVM es de **104 pruebas** (33 + 71). `ApiConfigTest` pasó de 5 a 4 al salir la URL de `local.properties`; por eso el total bajó de 105 a 104 sin que se eliminaran pruebas funcionales.
+
+La app unificada tiene **104 pruebas unitarias JVM** con JUnit 4: 33 del modulo de bienestar, en `app/src/test/java/com/example/limpio_moviles/` (9 del validador, 4 del resumen, 8 del generador CSV, 5 del repositorio con DAO falsificado y 7 del ViewModel en JVM), y 71 del modulo de gestion documental, en `app/src/test/java/com/example/gestiondocumental/` (4 de invariantes de la URL, 10 de sesion, 4 de validadores, 7 de permisos, 9 de carga de permisos, 6 del flujo de modificacion, 9 de reportes, 8 de tipos MIME, 6 del contrato JSON de IT3, 4 del repositorio remoto con `MockWebServer` y 4 del ViewModel remoto). Esta seccion detalla las del modulo de bienestar y las nuevas de hardening; el desglose completo de gestion esta en el README, en [INTEGRACION.md](INTEGRACION.md), en [INTEGRACION_API_IT3.md](INTEGRACION_API_IT3.md) y en [NOTAS_TECNICAS.md](NOTAS_TECNICAS.md).
 
 ### `RegistroValidatorTest` (9 pruebas)
 
@@ -1343,15 +1351,14 @@ Corre con `kotlinx-coroutines-test`: `Dispatchers.setMain` con un `StandardTestD
 6. `cargarDemo` con datos existentes no duplica y avisa que ya habia registros.
 7. `cargarDemo` muestra "No se pudieron cargar los datos de demostración" cuando el repositorio falla.
 
-### `ApiConfigTest` (5 pruebas, regresion de `BASE_URL`)
+### `ApiConfigTest` (4 pruebas, invariantes de la URL)
 
-Blinda la URL que usa Retrofit para que el emulador alcance al PC anfitrion:
+Blinda las invariantes de la URL que usa Retrofit. Antes eran 5: la prueba del valor exacto se retiró cuando la IP dejó de estar escrita en el código y pasó a `api.base.url` de `local.properties`.
 
-1. `ApiConfig.BASE_URL` es exactamente `http://10.0.2.2:8000/`.
-2. Termina en `/` (obligatorio para Retrofit).
-3. `ENDPOINT_DOCUMENTOS` es `documentos`.
-4. `BASE_URL + ENDPOINT_DOCUMENTOS` da `http://10.0.2.2:8000/documentos`.
-5. La URL no contiene `127.0.0.1` ni `localhost` (loopback del telefono, no del PC).
+1. `ApiConfig.BASE_URL` termina en `/` (obligatorio para Retrofit).
+2. `ENDPOINT_DOCUMENTOS` es `documentos`.
+3. La URL compuesta termina en `/documentos`.
+4. La URL no contiene `127.0.0.1` ni `localhost` (loopback del teléfono, no del PC).
 
 ### `SesionRepositoryTest` (10 pruebas, JVM con DAOs falsos)
 
@@ -1391,7 +1398,7 @@ La carpeta `app/src/androidTest` **si existe** desde el cierre de hardening: con
 Comandos:
 
 ```bash
-# JVM (105 pruebas)
+# JVM (104 pruebas)
 ./gradlew :app:testDebugUnitTest
 
 # Instrumentadas: compilar siempre; ejecutar solo con emulador/dispositivo y adb
@@ -1399,13 +1406,13 @@ Comandos:
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-Verificacion previa (12 de noviembre de 2026, antes de IT3), con clean build: `clean compileDebugKotlin testDebugUnitTest assembleDebug` con `BUILD SUCCESSFUL`, `testDebugUnitTest` con 76/76 aprobadas (33 de bienestar + 43 de gestion documental), y APK de debug de ~62 MB (64,915,563 bytes) en `app/build/outputs/apk/debug/app-debug.apk`. Verificacion de IT3 (15 de noviembre de 2026): `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --console=plain --no-daemon` con `BUILD SUCCESSFUL`; el arbol de `d648c7e` tenia **95 pruebas** (33 de bienestar + 62 de gestion documental). El informe de IT3 documento 90/90 por omission de `ApiConfigTest` en el inventario; recuento corregido a 95. **Verificacion del hardening (19 de noviembre de 2026, commit `8832145`): 105/105 pruebas JVM aprobadas, 0 fallidas (33 de bienestar + 72 de gestion documental); `./gradlew :app:assembleDebugAndroidTest` `BUILD SUCCESSFUL` con 9 pruebas instrumentadas compiladas, sin ejecutar por ausencia de `adb`/dispositivo.** Entorno: JVM 21, Android SDK en `/home/simon/Android/Sdk` y `google-chrome` en `/usr/bin/google-chrome`. Se mantiene el manifest fusionado sin `uses-permission` de `CAMERA` y con el `FileProvider` y su `file_paths`; desde IT3 sí declara `INTERNET` para la API simulada.
+Verificacion previa (12 de noviembre de 2026, antes de IT3), con clean build: `clean compileDebugKotlin testDebugUnitTest assembleDebug` con `BUILD SUCCESSFUL`, `testDebugUnitTest` con 76/76 aprobadas (33 de bienestar + 43 de gestion documental), y APK de debug de ~62 MB (64,915,563 bytes) en `app/build/outputs/apk/debug/app-debug.apk`. Verificacion de IT3 (15 de noviembre de 2026): `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --console=plain --no-daemon` con `BUILD SUCCESSFUL`; el arbol de `d648c7e` tenia **95 pruebas** (33 de bienestar + 62 de gestion documental). El informe de IT3 documento 90/90 por omission de `ApiConfigTest` en el inventario; recuento corregido a 95. **Verificacion del hardening (19 de noviembre de 2026, commit `8832145`): 105/105 pruebas JVM aprobadas, 0 fallidas (33 de bienestar + 72 de gestion documental).** Verificacion vigente (25 de noviembre de 2026): **104/104 pruebas JVM aprobadas, 0 fallidas** (33 + 71). `./gradlew :app:assembleDebugAndroidTest` `BUILD SUCCESSFUL` con 9 pruebas instrumentadas compiladas, sin ejecutar por ausencia de `adb`/dispositivo. Entorno: JVM 21, Android SDK en `/home/simon/Android/Sdk` y `google-chrome` en `/usr/bin/google-chrome`. Se mantiene el manifest fusionado sin `uses-permission` de `CAMERA` y con el `FileProvider` y su `file_paths`; desde IT3 declara `INTERNET`, hoy para el backend FastAPI real.
 
 ## 11. Limitaciones reales del MVP
 
 Conviene decirlas con claridad en la disertacion, porque demuestran criterio:
 
-1. **No hay backend real.** `FakeLemacApi` solo espera y devuelve exito. No hay HTTP, autenticacion ni servidor.
+1. **No hay backend para bienestar.** `FakeLemacApi` solo espera y devuelve exito. No hay HTTP, autenticacion ni servidor en ese módulo; la funcionalidad Documentos sí consume el backend FastAPI de `backend/`.
 2. **No hay cifrado.** Room y `SharedPreferences` guardan en claro dentro del sandbox de la app.
 3. **El backup esta acotado, pero la base sigue sin cifrar.** `allowBackup="true"` se mantiene. Las reglas incluyen explicitamente Room (`database`) y las `SharedPreferences` (`sharedpref`: alias/seudonimo y ruta de foto), y excluyen explicitamente la foto (`file/perfil.png`). La cache no se incluye porque la plataforma la excluye siempre de forma automatica y, al usar `<include>`, la lista de respaldo es una allowlist limitada a Room y `SharedPreferences`; el XML no declara una exclusion de cache. Se aplican igual en `backup_rules.xml` (API 30 o inferior) y en `data_extraction_rules.xml` para `<cloud-backup>` y `<device-transfer>` (API 31 o superior). Falta cifrar la base de datos.
 4. **No hay migraciones.** `fallbackToDestructiveMigration()` puede borrar datos al cambiar la version de la base.
@@ -1443,7 +1450,7 @@ Porque el objetivo del MVP es demostrar el flujo de sincronizacion sin depender 
 
 - Se usa alias, no nombre real.
 - Los datos quedan en el dispositivo.
-- No habia permiso `INTERNET` (antes de IT3). Desde IT3 sí existe, pero solo para la API REST simulada de documentos y con cleartext restringido al equipo local.
+- No habia permiso `INTERNET` (antes de IT3). Desde IT3 sí existe, para los documentos: primero contra el mock local y hoy contra el backend FastAPI real, con cleartext restringido al equipo local/IP LAN añadida explícitamente.
 - La foto se guarda en almacenamiento interno.
 - Las notificaciones no muestran datos del registro.
 - La app advierte que es un MVP con datos ficticios y que no debe usarse con datos reales de salud.
@@ -1522,9 +1529,9 @@ Si hubiera que resumir el proyecto en una frase por capa:
 
 - **UI:** pantallas Compose que muestran estado y emiten eventos.
 - **ViewModel:** unico dueno del estado de presentacion y de las corrutinas.
-- **Repositorios:** fachadas que combinan Room, preferencias y la API simulada.
+- **Repositorios:** fachadas que combinan Room, preferencias, la API simulada de bienestar y el cliente Retrofit del backend de documentos.
 - **Datos:** Room para registros, `SharedPreferences` para perfil, archivo interno para la foto.
 - **Navegacion:** una Activity, un `NavHost`, rutas con ambito e id.
 - **Recordatorios:** WorkManager periodico, worker y notificacion generica.
-- **Privacidad:** datos locales, sin red real, con advertencias y limitaciones documentadas.
-- **Pruebas:** 105 pruebas unitarias JVM en la app unificada (33 de bienestar: validador, resumen, generador CSV, repositorio con DAO falsificado y ViewModel en JVM; 72 de gestion documental, incluidas las 14 de IT3, las 5 de regresion de `BASE_URL` y las 10 de `SesionRepositoryTest`) mas 9 instrumentadas (8 de siembra Room y 1 smoke Compose), compiladas pero no ejecutadas porque `adb` no está en el PATH y no hay dispositivo/emulador conectado.
+- **Privacidad:** datos locales en bienestar; documentos consultan el backend real; advertencias y limitaciones documentadas.
+- **Pruebas:** 104 pruebas unitarias JVM en la app unificada (33 de bienestar: validador, resumen, generador CSV, repositorio con DAO falsificado y ViewModel en JVM; 71 de gestion documental, incluidas las 14 de IT3, las 4 de invariantes de la URL y las 10 de `SesionRepositoryTest`) mas 9 instrumentadas (8 de siembra Room y 1 smoke Compose), compiladas pero no ejecutadas porque `adb` no está en el PATH y no hay dispositivo/emulador conectado.

@@ -15,7 +15,10 @@
 
     La plataforma siempre excluye la caché de forma automática, por eso no se
     declara. Al usar <include>, la lista de respaldo queda limitada a Room +
-    SharedPreferences (allowlist).
+    SharedPreferences + los archivos excluidos explícitamente (allowlist).
+    El dominio "file" se incluye en "." en ambos bloques para que las
+    exclusiones de documentos/ y perfil.png queden dentro de una ruta incluida;
+    una regla <exclude> solo es válida si su ruta está cubierta por un <include>.
 -->
 <data-extraction-rules>
     <cloud-backup>
@@ -24,6 +27,9 @@
 
         <!-- Preferencias: solo alias (seudónimo) y ruta de la foto. -->
         <include domain="sharedpref" path="perfil_lemac.xml" />
+
+        <!-- Padre de documentos/ y perfil.png: permite excluirlos después. -->
+        <include domain="file" path="." />
 
         <!-- Base de datos de Gestión Documental: NO se respalda. -->
         <exclude domain="database" path="gestion_documental.db" />
@@ -40,6 +46,7 @@
         <!-- Mismas reglas que en cloud-backup. -->
         <include domain="database" path="." />
         <include domain="sharedpref" path="perfil_lemac.xml" />
+        <include domain="file" path="." />
         <exclude domain="database" path="gestion_documental.db" />
         <exclude domain="database" path="gestion_documental.db-wal" />
         <exclude domain="database" path="gestion_documental.db-shm" />

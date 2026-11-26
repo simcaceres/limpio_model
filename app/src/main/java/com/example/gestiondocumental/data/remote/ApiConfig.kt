@@ -1,19 +1,23 @@
 package com.example.gestiondocumental.data.remote
 
+import com.example.limpio_moviles.BuildConfig
+
 /**
  * Configuracion de la API REST simulada del modulo de gestion documental.
  *
- * La URL debe apuntar al equipo de desarrollo segun donde se ejecute la app:
+ * La URL se genera en BuildConfig desde `api.base.url` de local.properties;
+ * si no se define, se usa `http://10.0.2.2:8000/`. Así la misma fuente sirve
+ * para el emulador y para un dispositivo fisico sin editar codigo.
+ *
  * - Emulador Android: `10.0.2.2` es el PC anfitrion visto desde el emulador.
- * - Dispositivo fisico por Wi-Fi: usar la IP LAN del PC (por ejemplo
- *   `http://192.168.1.10:8000/`) y agregar esa IP a
+ * - Dispositivo fisico por Wi-Fi: definir `api.base.url=http://192.168.1.10:8000/`
+ *   en local.properties y agregar esa IP a
  *   `res/xml/network_security_config.xml` para permitir cleartext.
- * - Dispositivo fisico por USB: ejecutar `adb reverse tcp:8000 tcp:8000`,
- *   cambiar esta constante a `http://127.0.0.1:8000/` y recompilar; el puerto
- *   del telefono se redirige al PC.
+ * - Dispositivo fisico por USB: ejecutar `adb reverse tcp:8000 tcp:8000` y
+ *   definir `api.base.url=http://127.0.0.1:8000/` en local.properties.
  */
 object ApiConfig {
-    /** Emulador Android -> PC local (`10.0.2.2`). */
-    const val BASE_URL = "http://10.0.2.2:8000/"
-    const val ENDPOINT_DOCUMENTOS = "documentos"
+    /** URL base configurada en local.properties (por defecto la del emulador). */
+    const val BASE_URL: String = BuildConfig.API_BASE_URL
+    const val ENDPOINT_DOCUMENTOS: String = "documentos"
 }

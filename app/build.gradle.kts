@@ -1,8 +1,40 @@
+import java.io.StringReader
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
+
+// local.properties no se versiona: permite cambiar la URL y las credenciales
+// de firma por equipo sin escribir secretos en el repositorio.
+val localProperties: Properties = Properties().apply {
+    val contents = providers
+        .fileContents(rootProject.layout.projectDirectory.file("local.properties"))
+        .asText
+        .orNull
+    if (contents != null) {
+        load(StringReader(contents))
+    }
+}
+
+val apiBaseUrl: String = localProperties
+    .getProperty("api.base.url", "http://10.0.2.2:8000/")
+    .trim()
+    .ifEmpty { "http://10.0.2.2:8000/" }
+val apiBaseUrlLiteral: String = "\"${apiBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+
+val releaseKeystoreFile: String? = localProperties.getProperty("keystore.file")?.trim()?.ifEmpty { null }
+val releaseStorePassword: String? = localProperties.getProperty("keystore.password")?.ifEmpty { null }
+val releaseKeyAlias: String? = localProperties.getProperty("keystore.alias")?.ifEmpty { null }
+val releaseKeyPassword: String? = localProperties.getProperty("keystore.keyPassword")?.ifEmpty { null }
+val hasReleaseSigning: Boolean = listOf(
+    releaseKeystoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all { !it.isNullOrBlank() }
 
 android {
     namespace = "com.example.limpio_moviles"
@@ -17,13 +49,29 @@ android {
         versionCode = 1
         versionName = "1.0"
 
+        buildConfigField("String", "API_BASE_URL", apiBaseUrlLiteral)
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseKeystoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
         release {
             optimization {
                 enable = false
+            }
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
             }
         }
     }
@@ -33,6 +81,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     testOptions {
         // Permite ejecutar tests JVM aunque el classpath incluya clases de Android

@@ -1,6 +1,8 @@
-# API simulada de documentos (`tools/mock_api`)
+# API simulada de documentos (`tools/mock_api`) — contrato de referencia
 
-Esta carpeta contiene un **servidor local muy simple** (un programa pequeño que "sirve" datos por la red dentro de tu equipo) para probar la pantalla **"Documentos en línea"** del módulo de Gestión Documental RR.HH. sin usar Internet ni un servidor real.
+> **Estado vigente (2026-11-25):** este mock **ya no es el backend de la app**. La pantalla «Documentos en línea» consume el backend **FastAPI + PostgreSQL real** de `backend/`. Esta carpeta se conserva como **contrato de referencia histórico** (mismo JSON de 6 documentos) y para reproducir la actividad IT3. Para arrancar la API que usa hoy la app, ver [docs/BACKEND_FASTAPI_POSTGRES.md](../docs/BACKEND_FASTAPI_POSTGRES.md).
+
+Esta carpeta contiene un **servidor local muy simple** (un programa pequeño que "sirve" datos por la red dentro de tu equipo) que se usó en IT3 para probar la pantalla **"Documentos en línea"** del módulo de Gestión Documental RR.HH. sin un servidor real.
 
 - **Qué hace:** responde a `GET /documentos` con una lista de documentos ficticios (archivo `tools/mock_api/documentos.json`) y a `GET /health` con `{"status":"ok"}`.
 - **Tecnología:** solo Python 3 y su biblioteca estándar (no hay que instalar dependencias extra).
@@ -12,7 +14,9 @@ Esta carpeta contiene un **servidor local muy simple** (un programa pequeño que
   - Linux: prueba `python3 --version`
   - Windows: prueba `python --version` o `py -3 --version`
 
-## Cómo arrancar el servidor
+## Cómo arrancar el servidor (reproducción histórica de IT3 / referencia de contrato)
+
+> Para el backend real usa `backend/` y las instrucciones de [docs/BACKEND_FASTAPI_POSTGRES.md](../docs/BACKEND_FASTAPI_POSTGRES.md); los comandos de abajo solo levantan el mock de referencia.
 
 ### Linux / macOS (bash)
 
@@ -73,9 +77,10 @@ La misma API se ve con **direcciones distintas** dependiendo de desde dónde la 
 | Contexto (desde dónde abres la URL) | URL a usar | Por qué |
 |---|---|---|
 | Navegador en el **mismo PC** donde corre el servidor | `http://localhost:8000/documentos` | `localhost` significa "este mismo equipo". |
-| **Emulador de Android** (Android Studio) | `http://10.0.2.2:8000/documentos` | Dentro del emulador, `10.0.2.2` es una dirección especial que apunta al PC anfitrión. La app ya tiene esta URL en `app/src/main/java/com/example/gestiondocumental/data/remote/ApiConfig.kt` (`BASE_URL = "http://10.0.2.2:8000/"`). |
-| **Dispositivo físico por Wi‑Fi** (teléfono y PC en la misma red) | `http://IP_LAN_DEL_PC:8000/documentos` (ej. `http://192.168.1.50:8000/documentos`) | El teléfono debe alcanzar al PC por la red local. Además hay que (1) permitir esa IP en `app/src/main/res/xml/network_security_config.xml` (cleartext) y (2) cambiar `BASE_URL` en `ApiConfig.kt` y recompilar. |
-| **Dispositivo físico por USB** (con `adb`) | `http://127.0.0.1:8000/documentos` en el dispositivo **tras** redirigir puerto | Ejecuta `adb reverse tcp:8000 tcp:8000` en el PC, cambia `BASE_URL` a `http://127.0.0.1:8000/` en `ApiConfig.kt`, recompila e instala. `127.0.0.1` es "este mismo dispositivo" (el puerto se reenvía al PC). |
+| **Emulador de Android** (Android Studio) | `http://10.0.2.2:8000/documentos` | Dentro del emulador, `10.0.2.2` apunta al PC anfitrión. Es el valor por defecto de `api.base.url` en `local.properties`; `ApiConfig.kt` lee `BuildConfig.API_BASE_URL`. |
+| **Dispositivo físico por Wi‑Fi** (teléfono y PC en la misma red) | `http://IP_LAN_DEL_PC:8000/documentos` (ej. `http://192.168.1.50:8000/documentos`) | El teléfono debe alcanzar al PC por la red local. Hay que (1) permitir esa IP en `app/src/main/res/xml/network_security_config.xml` (cleartext) y (2) cambiar `api.base.url` en `local.properties`. No se edita `ApiConfig.kt` ni se recompila código fuente. |
+| **Dispositivo físico por USB** (con `adb`) | `http://127.0.0.1:8000/documentos` en el dispositivo **tras** redirigir puerto | Ejecuta `adb reverse tcp:8000 tcp:8000` en el PC y pon `api.base.url=http://127.0.0.1:8000/` en `local.properties`. `127.0.0.1` es "este mismo dispositivo" (el puerto se reenvía al PC). |
+| **Backend real por HTTPS** | `https://servidor/documentos` | No requiere whitelist de cleartext; tampoco exige editar `ApiConfig.kt`. |
 
 **Importante (problema real):** abrir `http://10.0.2.2:8000/documentos` en el **navegador del PC** da **timeout** o no conecta. Eso es normal: `10.0.2.2` **solo** funciona desde el emulador de Android. En el navegador del PC usa siempre `http://localhost:8000/documentos`.
 
@@ -104,15 +109,15 @@ Si usas un **dispositivo físico por Wi‑Fi**, el firewall de Windows puede blo
 |---|---|---|
 | La app muestra error o "Reintentar" y no lista documentos | **Servidor apagado** (no está corriendo `server.py`) | Inicia el servidor en una terminal y deja la ventana abierta. Luego pulsa "Reintentar" en la app. |
 | Timeout al abrir `http://10.0.2.2:8000/...` en el navegador del PC | Estás usando la URL del **emulador** desde el PC | Usa `http://localhost:8000/documentos` en el PC. `10.0.2.2` solo vale desde el emulador. |
-| `Address already in use` / puerto ocupado al iniciar | Otro programa usa el puerto 8000 | Cierra el proceso que lo usa o inicia con otro puerto: `PORT=9000 python3 tools/mock_api/server.py` (y ajusta `ApiConfig.kt` + recompila si la app debe apuntar a ese puerto). |
-| El emulador no conecta pero `localhost` en PC sí funciona | La app apunta a otra URL o no recompilaste tras cambiarla | Verifica `ApiConfig.BASE_URL` en `app/src/main/java/com/example/gestiondocumental/data/remote/ApiConfig.kt` (debe ser `http://10.0.2.2:8000/` para emulador) y que `app/src/main/res/xml/network_security_config.xml` permita cleartext a `10.0.2.2`. Recompila e instala. |
-| Dispositivo físico por Wi‑Fi no conecta | IP incorrecta, firewall o falta permiso de cleartext para esa IP | Usa la IP LAN correcta del PC, abre el puerto en el firewall (ver arriba), agrega la IP al `network_security_config.xml`, cambia `BASE_URL` y recompila. |
+| `Address already in use` / puerto ocupado al iniciar | Otro programa usa el puerto 8000 | Cierra el proceso que lo usa o inicia con otro puerto: `PORT=9000 python3 tools/mock_api/server.py` (y ajusta `api.base.url` en `local.properties` si la app debe apuntar a ese puerto). |
+| El emulador no conecta pero `localhost` en PC sí funciona | La app apunta a otra URL o el servidor no está levantado | Verifica `api.base.url` en `local.properties` (debe ser `http://10.0.2.2:8000/` para emulador) y que `app/src/main/res/xml/network_security_config.xml` permita cleartext a `10.0.2.2`. Gradle regenera `BuildConfig` al sincronizar; no hace falta editar `ApiConfig.kt`. |
+| Dispositivo físico por Wi‑Fi no conecta | IP incorrecta, firewall o falta permiso de cleartext para esa IP | Usa la IP LAN correcta de quien corre el servidor, abre el puerto en el firewall (ver arriba), agrega la IP al `network_security_config.xml` y actualiza `api.base.url` en `local.properties`. |
 | Responde pero la lista sale vacía o con error de datos | JSON inválido o contrato no esperado | Revisa `tools/mock_api/documentos.json` y que el servidor imprima peticiones sin errores en la terminal. |
 
 ## Archivos relevantes
 
 - `tools/mock_api/server.py`: servidor HTTP (endpoints `/documentos` y `/health`).
 - `tools/mock_api/documentos.json`: datos ficticios que devuelve el servidor.
-- `app/src/main/java/com/example/gestiondocumental/data/remote/ApiConfig.kt`: URL base usada por la app.
+- `local.properties` (no versionado): `api.base.url`, la propiedad que usa la app; `ApiConfig.kt` solo lee `BuildConfig.API_BASE_URL`.
 - `app/src/main/res/xml/network_security_config.xml`: dominios con tráfico HTTP (cleartext) permitido.
 

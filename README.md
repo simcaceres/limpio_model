@@ -6,7 +6,7 @@ El **modulo de bienestar** es Lemac DataLab: un autorregistro que permite anotar
 
 El **modulo de gestion documental** replica el flujo documental de RR.HH. de una institucion de salud: login con siete roles, documentos con versiones, bandeja de aprobacion, auditoria, gestion de usuarios y reportes, todo con datos ficticios.
 
-El proyecto se presenta como un **MVP academico**. Su objetivo es demostrar un flujo completo de aplicacion movil: interfaz Compose, navegacion, estado, persistencia local, recordatorios, una capa de sincronizacion simulada y exportacion local de los datos a CSV.
+El proyecto se presenta como un **MVP academico**. Su objetivo es demostrar un flujo completo de aplicacion movil: interfaz Compose, navegacion, estado, persistencia local, recordatorios, una capa de sincronizacion simulada (modulo de bienestar), consumo de un **backend FastAPI + PostgreSQL real** (modulo de gestion documental) y exportacion local de los datos a CSV. La **release firmada** ya compila y se verifica con `apksigner`; solo falta la evidencia de instalacion y prueba en dispositivo que exige la guia Semana 15.
 
 > Nota historica: en una etapa previa se decidio mantener ambos dominios como proyectos separados (decision `d7c47dc1`). Esa decision quedo **reemplazada** por la instruccion del supervisor de entregar los dos trabajos como una sola app funcional (decision `06db8960`, "Opcion A"). El detalle completo de la integracion esta en [docs/INTEGRACION.md](docs/INTEGRACION.md).
 
@@ -40,22 +40,26 @@ Incluye estos identificadores cuando hables del trabajo documentado o de su segu
 |---|---|---|
 | Guía de estudio (principiantes + técnica) | Glosario, mapa de carpetas, arquitectura por capas, recorrido pantalla a pantalla y detalle de componentes | [docs/GUIA_ESTUDIO.md](docs/GUIA_ESTUDIO.md) |
 | Notas técnicas y SDD | Flujo SDD con Lemoria (pasos y comandos), ADRs, trazabilidad de commits y estado del hardening | [docs/NOTAS_TECNICAS.md](docs/NOTAS_TECNICAS.md) |
-| API simulada (mock) | Cómo arrancar el servidor local en Linux/Windows, URLs por contexto y solución de problemas | [tools/mock_api/README.md](tools/mock_api/README.md) |
+| Backend FastAPI + PostgreSQL (backend real) | Arquitectura, endpoints, usuarios demo, arranque Linux/Windows, `DATABASE_URL`, `SECRET_KEY`, firewall y configuración del cliente Android | [docs/BACKEND_FASTAPI_POSTGRES.md](docs/BACKEND_FASTAPI_POSTGRES.md) |
+| Release firmada (Semana 15) | Checklist con estado real, keystore externo, credenciales locales, `assembleRelease` y verificación con `apksigner` | [docs/RELEASE_FIRMADA.md](docs/RELEASE_FIRMADA.md) |
+| API simulada (mock, contrato de referencia) | Contrato JSON y arranque histórico del servidor Python; **ya no es la API que consume la app** | [tools/mock_api/README.md](tools/mock_api/README.md) |
 | Guion de disertación | Apoyo para exposición; complementa (no reemplaza) las guías de traspaso | [docs/DISERTACION.md](docs/DISERTACION.md) |
 | Integración de los dos módulos | Cómo se unificaron bienestar y gestión documental en un solo APK | [docs/INTEGRACION.md](docs/INTEGRACION.md) |
-| Integración API REST (IT3) | Detalle técnico de `GET /documentos` con Retrofit | [docs/INTEGRACION_API_IT3.md](docs/INTEGRACION_API_IT3.md) |
+| Integración API REST (IT3) | Origen histórico del contrato `GET /documentos` con Retrofit | [docs/INTEGRACION_API_IT3.md](docs/INTEGRACION_API_IT3.md) |
 
 ### Dónde está el PDF
 
 - **En el repositorio:** [docs/INFORME_ARQUITECTURA.pdf](docs/INFORME_ARQUITECTURA.pdf) (informe de arquitectura, versión PDF).
 - **Guía maestra de estudio y replicación (PDF, si está generado en tu equipo):** `~/Descargas/Guia_Estudio_y_Replicacion_Lemac_DataLab.pdf` (fuente editable: [docs/GUIA_REPLICACION_COMANDOS.html](docs/GUIA_REPLICACION_COMANDOS.html)). Si ese archivo no existe en tu máquina, puedes abrir la fuente HTML o regenerar el PDF desde ella.
+- **Importante:** los PDF y el HTML maestro son **instantáneas históricas del 19 de noviembre de 2026**. Para el estado actual (backend real, 104 pruebas y release firmada) prevalecen este README y los documentos Markdown enlazados arriba.
 
 ### Requisitos previos (lo que debes tener instalado)
 
 - **Android Studio** (entorno de desarrollo para Android; incluye herramientas para compilar y probar). Debe soportar AGP 9.2.1.
 - **JDK 17 o superior** (Java Development Kit: herramientas para compilar código Java/Kotlin). Android Studio suele traer uno compatible.
 - **Android SDK 37** (paquete de herramientas y librerías de Android; se instala desde el SDK Manager de Android Studio).
-- **Python 3** (lenguaje usado aquí solo para levantar la API simulada local). Comprueba con `python3 --version` en Linux o `python --version` en Windows.
+- **Python 3.11 o superior** (para el backend FastAPI en Linux/Windows; en Windows se usa `py -3.13`). Comprueba con `python3 --version` en Linux o `py -3.13 --version` en Windows.
+- **PostgreSQL** con Docker (`docker compose up -d db`) o una instalación local. El compose entrega Postgres **17 en el puerto 5432**; la base local de verificación de este equipo es **PostgreSQL 16.15 en el puerto 5433**.
 - Un **emulador** (teléfono virtual dentro del PC) o un **dispositivo físico** con Android 13 (API 33) o superior.
 - Conexión a Internet la primera vez para que **Gradle** (herramienta que compila el proyecto) descargue dependencias.
 
@@ -92,16 +96,118 @@ En Windows (PowerShell o CMD), usa `gradlew.bat` en lugar de `./gradlew`, por ej
 
 El APK generado queda en: `app/build/outputs/apk/debug/app-debug.apk`.
 
-### Si vas a probar "Documentos en línea" (API simulada)
+### Si vas a probar «Documentos en línea» (backend real)
 
-La pantalla de documentos remotos necesita un servidor local encendido. Pasos mínimos:
+La pantalla de documentos remotos necesita el **backend FastAPI** encendido. Pasos mínimos:
 
-1. En una terminal, inicia la API simulada: `python3 tools/mock_api/server.py` (Linux) o `python tools\mock_api\server.py` (Windows). Ver detalles en [tools/mock_api/README.md](tools/mock_api/README.md).
-2. Abre la app en un **emulador**: la app usa `http://10.0.2.2:8000/` para llegar al PC (configurado en `app/src/main/java/com/example/gestiondocumental/data/remote/ApiConfig.kt`).
-3. Si abres `http://10.0.2.2:8000/documentos` en el **navegador del PC**, dará timeout: esa dirección especial solo funciona **desde el emulador**. En el navegador del PC usa `http://localhost:8000/documentos`.
-4. Si el servidor está apagado, la app mostrará error y ofrecerá reintentar.
+1. Copia `backend/.env.example` a `backend/.env`, ajusta `DATABASE_URL` y genera tu propio `SECRET_KEY` aleatorio (el valor de ejemplo es solo demo).
+2. En Linux: `cd backend && python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt && docker compose up -d db && uvicorn app.main:app --host 0.0.0.0 --port 8000`.
+3. En Windows: `cd backend && py -3.13 -m venv .venv && .venv\Scripts\activate && pip install -r requirements.txt && docker compose up -d db && uvicorn app.main:app --host 0.0.0.0 --port 8000`. Abrir el puerto **8000/TCP** en el firewall.
+4. Abre la app en un **emulador**: por defecto usa `http://10.0.2.2:8000/`, que es el PC anfitrión visto desde el emulador. Para un celular u otro PC usa la **IP LAN del PC que corre el backend** en `api.base.url` de `local.properties`.
+5. Si abres `http://10.0.2.2:8000/documentos` en el **navegador del PC**, dará timeout: esa dirección especial solo funciona **desde el emulador**. En el navegador del PC usa `http://localhost:8000/documentos` o `http://localhost:8000/docs`.
+6. Si el servidor está apagado, la app mostrará error y ofrecerá reintentar.
 
-> Siguiente lectura recomendada: empieza por el **Glosario para principiantes** y el **Mapa de carpetas** en [docs/GUIA_ESTUDIO.md](docs/GUIA_ESTUDIO.md).
+> Guía completa: [docs/BACKEND_FASTAPI_POSTGRES.md](docs/BACKEND_FASTAPI_POSTGRES.md). Siguiente lectura recomendada: el **Glosario para principiantes** y el **Mapa de carpetas** en [docs/GUIA_ESTUDIO.md](docs/GUIA_ESTUDIO.md).
+
+
+## Backend FastAPI + PostgreSQL
+
+La API de documentos **es real**: FastAPI + SQLAlchemy + PostgreSQL, con contrato JSON idéntico al que históricamente servía `tools/mock_api/server.py`. Ese mock queda como **contrato de referencia** (`documentos.json`, nombres y orden de claves), no como servidor que deba arrancarse. La sincronización del módulo de bienestar sigue siendo simulada (`FakeLemacApi`) y no usa red.
+
+### Arquitectura
+
+```
+App Android (Retrofit/Gson/OkHttp)
+        ↓  http://10.0.2.2:8000/  (o IP LAN / HTTPS)
+FastAPI  backend/app/main.py  ── lifespan → app/seed.py ──▶ PostgreSQL
+        ├── app/routers/documentos.py   CRUD + RBAC
+        ├── app/routers/auth.py         POST /auth/login
+        ├── app/schemas.py              alias camelCase = DocumentoDto.kt
+        ├── app/security.py             PBKDF2 + JWT HS256
+        ├── app/dependencies.py         401 / 403 en servidor
+        └── app/database.py             sesión SQLAlchemy por petición
+```
+
+Diagrama y detalle de cada archivo: [docs/BACKEND_FASTAPI_POSTGRES.md](docs/BACKEND_FASTAPI_POSTGRES.md#1-arquitectura).
+
+### Endpoints reales
+
+| Método | Ruta | Acceso | Resultado |
+|---|---|---|---|
+| `GET` | `/documentos` | Público (Bearer opcional) | Array con las 10 claves del contrato, en orden estable |
+| `GET` | `/documentos/{id}` | Público | 200 / 404 |
+| `GET` | `/health` | Público | `{"status":"ok"}` |
+| `GET` | `/docs` | Público | Swagger UI (también `/openapi.json`) |
+| `POST` | `/auth/login` | Público | `access_token`, `token_type`, `rol`, `usuario` |
+| `POST` | `/documentos` | Solo `admin` | 201 |
+| `PUT` | `/documentos/{id}` | Solo `admin` | 200 / 404 |
+| `DELETE` | `/documentos/{id}` | Solo `admin` | 204 / 404 |
+
+Errores: **400** validación, **401** token inválido o ausente en operaciones protegidas, **403** rol sin permiso, **404** no encontrado.
+
+**Usuarios demo — SOLO práctica académica, no credenciales reales:** `admin` / `admin123` (rol `admin`) y `cliente` / `cliente123` (rol `cliente`). Se siembran automáticamente y deben cambiarse o eliminarse en cualquier despliegue real.
+
+### Comandos y configuración
+
+```bash
+# Linux
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env              # revisar DATABASE_URL y SECRET_KEY
+docker compose up -d db           # Postgres 17, host 5432
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+```bat
+:: Windows (Python 3.13)
+cd backend
+py -3.13 -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+docker compose up -d db
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+También está `backend/run_backend.bat`. Si se usa Postgres local en lugar de Docker, no hace falta el contenedor. En Windows hay que crear una **regla entrante TCP 8000** en el firewall.
+
+- `DATABASE_URL` va en `.env` y **depende del entorno**: `localhost:5432` con el compose (Postgres 17 para Windows) o `localhost:5433` con la base local de verificación de este equipo (**PostgreSQL 16.15**). Ver [backend/.env.example](backend/.env.example).
+- `SECRET_KEY` **requerido para uso real y aleatorio**: genera uno con `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` y guárdalo en `.env`. El valor de ejemplo es un texto de demostración previsible: nunca lo uses fuera de prácticas. No subas `.env` a Git.
+- **No usar secretos reales en esta demo académica.** Los valores demo del compose, del `.env.example` y de los usuarios sembrados son solo de práctica; las credenciales de firma viven fuera del repositorio.
+
+### Configuración Android de la URL
+
+`ApiConfig.kt` **no contiene la IP**: `app/build.gradle.kts` lee `api.base.url` de `local.properties` y genera `BuildConfig.API_BASE_URL`.
+
+```properties
+# local.properties (no versionado)
+api.base.url=http://10.0.2.2:8000/     # valor por defecto: emulador → PC anfitrión
+```
+
+No hace falta **editar `ApiConfig.kt` ni recompilar código fuente** para cambiar entre emulador, IP LAN o HTTPS: se cambia esa propiedad y Gradle regenera `BuildConfig`. Con **HTTPS** no se toca la whitelist de cleartext; con **HTTP a una IP LAN** hay que agregar esa IP a `app/src/main/res/xml/network_security_config.xml` (dentro del `domain-config` existente), **sin** habilitar cleartext global en `base-config`.
+
+Verificación registrada: `pytest -q` → 4/4 en el backend y 36/36 comprobaciones HTTP; `GET /documentos` coincide campo a campo con el JSON de referencia.
+
+
+## Release firmada (guía DSY1105 Semana 15)
+
+| Ítem de la guía | Estado real |
+|---|---|
+| Proyecto compila | **SÍ** (`assembleDebug` / `assembleRelease` → `BUILD SUCCESSFUL`) |
+| Pruebas unitarias JVM | **SÍ, 104/104** |
+| Release generada | **SÍ** (`app/build/outputs/apk/release/app-release.apk`) |
+| APK firmado | **SÍ** (`apksigner verify`: esquema v2, un firmante, RSA 2048) |
+| Instalación en dispositivo y prueba desde launcher | **PENDIENTE DE EVIDENCIA DEL ESTUDIANTE** |
+
+El keystore está en `/home/simon/Descargas/limpio_moviles-release.jks`, alias `appRelease`, validez 10 000 días. Las contraseñas están en un **archivo local separado**, se leen desde `local.properties` y **no se suben a GitHub** (`.gitignore` excluye `local.properties`, `*.jks` y `keystore.properties`). Para verificar:
+
+```bash
+/home/simon/Android/Sdk/build-tools/37.0.0/apksigner verify --verbose --print-certs \
+  app/build/outputs/apk/release/app-release.apk
+```
+
+Detalle completo, checklist y pruebas pendientes: [docs/RELEASE_FIRMADA.md](docs/RELEASE_FIRMADA.md).
 
 
 
@@ -142,8 +248,8 @@ En el estado actual del codigo:
 - La foto de perfil se guarda como un archivo PNG en el almacenamiento interno de la app. Su captura delega en la app de camara del sistema (Intent `ACTION_IMAGE_CAPTURE` con `EXTRA_OUTPUT` hacia un archivo temporal propio compartido con un `FileProvider`; no se pide permiso `CAMERA`). La imagen se decodifica en dos pasos con `inSampleSize` (hasta 1024 px por lado), se corrige la orientacion EXIF antes de mostrarla o guardarla (por eso la foto ya no sale rotada) y tanto la decodificacion como el guardado se ejecutan fuera del hilo principal, en `Dispatchers.IO`. El detalle completo del flujo esta en la seccion [Foto de perfil y edicion de registros](#foto-de-perfil-y-edicion-de-registros).
 - El modulo de gestion documental usa una segunda base Room local (`gestion_documental.db`) con usuarios, documentos y auditoria **ficticios**. Tampoco sale del dispositivo y, ademas, queda excluida del respaldo automatico.
 - La exportacion CSV es **local**: el archivo se genera en el dispositivo y se guarda donde el usuario elige con el selector de documentos del sistema (SAF). No hay subida a la nube ni permiso de almacenamiento.
-- No existe un backend real ni se envian datos a Internet. La sincronizacion de bienestar usa `FakeLemacApi`, que solo simula una espera de 700 ms (no usa Retrofit ni OkHttp: antes de IT3). La integracion IT3 agrega una API REST **simulada y local** (solo `10.0.2.2`, `localhost` o `127.0.0.1`) para la pantalla "Documentos en línea" de gestión documental.
-- El manifiesto ahora **si declara el permiso `INTERNET`**, necesario para la API REST simulada de documentos. El trafico en claro (`http`) sigue restringido por `res/xml/network_security_config.xml` a `10.0.2.2`, `localhost` y `127.0.0.1`; el resto del trafico en claro queda deshabilitado. Antes de IT3 el permiso no se declaraba.
+- La sincronizacion del **modulo de bienestar** es simulada: `FakeLemacApi` solo espera 700 ms y no usa red. En cambio, el modulo de gestion documental consulta un **backend FastAPI + PostgreSQL real** (local o en la LAN, segun `api.base.url`) para la pantalla "Documentos en línea"; los datos del mock `tools/mock_api` quedan solo como contrato de referencia.
+- El manifiesto **si declara el permiso `INTERNET`**, necesario para ese backend real. El trafico en claro (`http`) sigue restringido por `res/xml/network_security_config.xml` a `10.0.2.2`, `localhost` y `127.0.0.1` (mas la IP LAN que se agregue explicitamente); con HTTPS no hace falta ampliar la lista. El resto del trafico en claro queda deshabilitado; antes de IT3 el permiso no se declaraba.
 - Las notificaciones tienen un texto generico, sin contenido sensible, tanto las de recordatorios de bienestar como las de vencimientos de gestion.
 - El CSV es **texto plano** e incluye el alias y las notas, asi que conviene tratarlo como informacion privada.
 
@@ -197,7 +303,7 @@ Desde el cierre de hardening, `app/build.gradle.kts` declara `testOptions { unit
 2. Elegir `Open` y seleccionar la carpeta raiz del proyecto (`limpio_model`; el nombre interno del proyecto Gradle sigue siendo `limpio_moviles`).
 3. Esperar la sincronizacion de Gradle.
 4. Verificar que el SDK 37 este instalado si Android Studio lo solicita.
-5. No hace falta crear `local.properties` a mano: Android Studio lo genera con la ruta del SDK.
+5. No hace falta crear `local.properties` a mano: Android Studio lo genera con la ruta del SDK. Si quieres apuntar la app a otro backend, añade `api.base.url=http://10.0.2.2:8000/` (o la IP LAN / URL HTTPS) en ese mismo archivo; es una propiedad local no versionada.
 
 ## Como compilar, instalar y probar
 
@@ -254,9 +360,9 @@ El proyecto incluye pruebas unitarias de los dos modulos; conviene decirlo con p
 - `app/src/test/java/com/example/limpio_moviles/data/repository/RegistroRepositoryTest.kt` contiene 5 pruebas del repositorio con un DAO falsificado (insertar nuevo, actualizar conservando la `fechaHora` original, registro inexistente al editar, carga demo con base vacia y carga demo sin duplicar).
 - `app/src/test/java/com/example/limpio_moviles/viewmodel/RegistroViewModelTest.kt` contiene 7 pruebas del ViewModel en la JVM, sin Robolectric: crear con reloj inyectado y `sincronizado = false`, editar conservando la `fechaHora` original y reencolando, editar un registro inexistente sin insertar, validacion con errores que no llama al repositorio, y `cargarDemo` en sus tres ramas (exito, ya hay datos y fallo). Usa `kotlinx-coroutines-test` y `Dispatchers.setMain`.
 
-**Modulo de gestion documental** (72 pruebas):
+**Modulo de gestion documental** (71 pruebas):
 
-- `app/src/test/java/com/example/gestiondocumental/data/remote/ApiConfigTest.kt`: 5 pruebas de regresion de la `BASE_URL` (`http://10.0.2.2:8000/`, termina en `/`, endpoint `documentos`, composicion `http://10.0.2.2:8000/documentos` y rechazo de `127.0.0.1`/`localhost`). Anadidas en `d648c7e`.
+- `app/src/test/java/com/example/gestiondocumental/data/remote/ApiConfigTest.kt`: 4 pruebas de regresión de las invariantes de la URL (`BASE_URL` termina en `/`, no usa `localhost`/`127.0.0.1`, el endpoint es `documentos` y la URL compuesta termina en `/documentos`). La IP ya no se fija en el test porque sale de `api.base.url` en `local.properties`. Anadidas en `d648c7e` y ajustadas al hacer la URL configurable.
 - `app/src/test/java/com/example/gestiondocumental/data/repository/SesionRepositoryTest.kt`: 10 pruebas del login robusto con DAOs falsos y `kotlinx-coroutines-test` (exito, correo inexistente, cuenta inactiva, clave incorrecta, auditoria que falla sin romper el login, fallo de acceso a datos, propagacion de `CancellationException` al buscar usuario, al auditar el login y al cerrar sesion, y logout exitoso). Anadidas en `8832145`.
 - `app/src/test/java/com/example/gestiondocumental/model/ValidadoresTest.kt`: 4 pruebas de validadores de entrada.
 - `app/src/test/java/com/example/gestiondocumental/model/PermisosTest.kt`: 7 pruebas de permisos por rol.
@@ -268,7 +374,7 @@ El proyecto incluye pruebas unitarias de los dos modulos; conviene decirlo con p
 - `app/src/test/java/com/example/gestiondocumental/data/repository/DocumentosRemotosRepositoryTest.kt`: 4 pruebas del repositorio remoto con `MockWebServer` (IT3).
 - `app/src/test/java/com/example/gestiondocumental/viewmodel/DocumentosRemotosViewModelTest.kt`: 4 pruebas del ViewModel remoto con un fake de la API (IT3).
 
-En total son **105 pruebas unitarias JVM** con JUnit 4 (33 de bienestar + 72 de gestion documental). La verificacion final del hardening (19 de noviembre de 2026, commit `8832145`) termino con **105/105 aprobadas y 0 fallidas**. Historial real de `@Test` en el arbol: 76 antes de IT3 (12 de noviembre), **95** tras IT3 (15 de noviembre; +14 de red y +5 de regresion de `BASE_URL`, todas en `d648c7e`) y 105 tras el hardening (19 de noviembre; +10 de `SesionRepositoryTest`). El informe de IT3 documento 90 por omission de `ApiConfigTest` en su inventario; la documentacion actual corrige ese recuento a 95. El APK de debug ronda los 62 MB (64,915,563 bytes) en `app/build/outputs/apk/debug/app-debug.apk`. Entorno: JVM 21, Android SDK en `/home/simon/Android/Sdk` y `google-chrome` en `/usr/bin/google-chrome`. Se mantiene el manifest fusionado sin `uses-permission` de `CAMERA`, con el `FileProvider` y su `file_paths`; desde IT3 si declara `INTERNET` (ver la seccion [Integración con API REST (IT3)](#integración-con-api-rest-it3)).
+En total son **104 pruebas unitarias JVM** con JUnit 4 (33 de bienestar + 71 de gestion documental), con **104/104 aprobadas y 0 fallidas** en la verificación del estado actual. Historial real de `@Test` en el arbol: 76 antes de IT3 (12 de noviembre), **95** tras IT3 (15 de noviembre), 105 tras el hardening (19 de noviembre; +10 de `SesionRepositoryTest`) y **104 hoy**, porque `ApiConfigTest` paso de 5 pruebas a 4 al hacer la URL configurable por `local.properties`. El informe de IT3 documento 90 por omission de `ApiConfigTest` en su inventario; el recuento corregido de ese hito era 95. El APK de debug ronda los 62 MB (64,915,563 bytes) en `app/build/outputs/apk/debug/app-debug.apk`. Entorno: JVM 21, Android SDK en `/home/simon/Android/Sdk` y `google-chrome` en `/usr/bin/google-chrome`. Se mantiene el manifest fusionado sin `uses-permission` de `CAMERA`, con el `FileProvider` y su `file_paths`; desde IT3 si declara `INTERNET` (ver la seccion [Integración con API REST (IT3)](#integración-con-api-rest-it3)).
 
 **Pruebas instrumentadas** (`app/src/androidTest`, **9** en total, anadidas en `8832145`):
 
@@ -281,12 +387,12 @@ Sigue sin haber cobertura de Room del modulo de bienestar (su repositorio se pru
 
 ## Integración con API REST (IT3)
 
-La actividad **IT3** agrega una variante de **solo lectura** de la funcionalidad Documentos del módulo Gestión Documental RR.HH.: una pantalla "Documentos en línea" que consulta `GET /documentos` contra una API REST **simulada y local** (`tools/mock_api/server.py`), usando Retrofit 2.11.0 + Gson + OkHttp 4.12.0. Recorre la cadena `Compose → ViewModel (StateFlow) → Repository → ApiService (@GET) → Retrofit → OkHttp → API` y muestra los tres estados `Cargando`, `Datos` y `Error` (con botón Reintentar y refresh de la barra). Sobre los datos recibidos aplica el RBAC del dominio (`Permisos.puedeVerDocumento`).
+La actividad **IT3** agregó una variante de **solo lectura** de la funcionalidad Documentos del módulo Gestión Documental RR.HH.: una pantalla "Documentos en línea" que consulta `GET /documentos` usando Retrofit 2.11.0 + Gson + OkHttp 4.12.0. Recorre la cadena `Compose → ViewModel (StateFlow) → Repository → ApiService (@GET) → Retrofit → OkHttp → backend` y muestra los tres estados `Cargando`, `Datos` y `Error` (con botón Reintentar y refresh de la barra). Sobre los datos recibidos aplica el RBAC del dominio (`Permisos.puedeVerDocumento`). El servidor de esa actividad era el mock; **hoy el endpoint lo sirve el backend FastAPI + PostgreSQL real** y `tools/mock_api` queda como contrato de referencia.
 
-- Documento completo: [docs/INTEGRACION_API_IT3.md](docs/INTEGRACION_API_IT3.md).
-- El manifiesto declara `INTERNET`; el cleartext queda restringido a `10.0.2.2`, `localhost` y `127.0.0.1` (`res/xml/network_security_config.xml`).
-- Suite de pruebas al cierre de IT3: **95 en el arbol** (33 de bienestar + 62 de gestión documental: 43 previas + 14 de red con `MockWebServer` + 5 de regresión de `BASE_URL`). El informe original de IT3 citaba 90 porque omitía `ApiConfigTest` del inventario; el recuento corregido es 95. Tras el cierre de hardening la suite JVM es de **105** (33 + 72), con +10 de `SesionRepositoryTest`.
-- Pendiente: regenerar `docs/informe_arquitectura.html` y `docs/INFORME_ARQUITECTURA.pdf`.
+- Documento histórico del contrato: [docs/INTEGRACION_API_IT3.md](docs/INTEGRACION_API_IT3.md). Estado actual: [docs/BACKEND_FASTAPI_POSTGRES.md](docs/BACKEND_FASTAPI_POSTGRES.md).
+- El manifiesto declara `INTERNET`; el cleartext queda restringido a `10.0.2.2`, `localhost` y `127.0.0.1` (`res/xml/network_security_config.xml`). Con HTTPS no hay que tocar esa lista; con HTTP a una IP LAN hay que añadirla al `domain-config`.
+- Suite de pruebas al cierre de IT3: **95 en el arbol** (33 de bienestar + 62 de gestión documental: 43 previas + 14 de red con `MockWebServer` + 5 de regresión de `BASE_URL`). El informe original de IT3 citaba 90 porque omitía `ApiConfigTest` del inventario; el recuento corregido de ese hito es 95. Tras el hardening subió a 105 (33 + 72) y **hoy es 104** (33 + 71) porque `ApiConfigTest` quedó en 4 pruebas al configurar la URL.
+- Pendiente: regenerar `docs/informe_arquitectura.html` y `docs/INFORME_ARQUITECTURA.pdf` (instantáneas históricas del 19-11-2026).
 
 ## Hardening de gestion documental y arranque
 
@@ -444,7 +550,7 @@ limpio_model/
 │       │   │   └── viewmodel/            RegistroViewModel y su Factory
 │       │   ├── java/com/example/gestiondocumental/      Modulo de gestion documental RR.HH.
 │       │   │   ├── data/local/           Room de gestion (gestion_documental.db), DAOs y Sembrador
-│       │   │   ├── data/remote/          API REST simulada de documentos (IT3): DTO, ApiService, Retrofit
+│       │   │   ├── data/remote/          Cliente Retrofit del backend FastAPI: ApiConfig, DTO, ApiService
 │       │   │   ├── data/repository/      Sesion, Documento, Usuario, Auditoria y Documentos remotos
 │       │   │   ├── model/                Roles, permisos, flujo, validadores y reportes
 │       │   │   ├── navigation/           Grafo de gestion (GestionApp / AppNavigation)
@@ -452,20 +558,32 @@ limpio_model/
 │       │   │   ├── util/                 Archivos, fechas y notificaciones
 │       │   │   └── viewmodel/            Sesion, Documentos, Usuarios y Auditoria
 │       │   └── res/                      Strings, colores, temas, iconos y reglas XML de backup
-│       ├── test/java/com/example/        105 pruebas unitarias JVM
+│       ├── test/java/com/example/        104 pruebas unitarias JVM
 │       │   ├── limpio_moviles/           33 de bienestar
-│       │   └── gestiondocumental/        72 de gestion documental
+│       │   └── gestiondocumental/        71 de gestion documental
 │       └── androidTest/java/com/example/  9 pruebas instrumentadas (compiladas, no ejecutadas sin adb)
 │           ├── gestiondocumental/        8 de siembra Room
 │           └── limpio_moviles/           1 smoke Compose del portal
+├── backend/                              Backend real FastAPI + PostgreSQL
+│   ├── app/main.py                       App, CORS, lifespan, /health, /docs
+│   ├── app/routers/                      documentos.py (CRUD) y auth.py (login)
+│   ├── app/schemas.py                    Contratos camelCase = DocumentoDto.kt
+│   ├── app/security.py                   PBKDF2 + JWT HS256
+│   ├── app/seed.py                       Siembra idempotente desde el JSON de referencia
+│   ├── db/schema.sql                     Esquema PostgreSQL
+│   ├── docker-compose.yml                Postgres 17 en host 5432 (Windows)
+│   └── .env.example                      DATABASE_URL / SECRET_KEY (solo demo)
+├── tools/mock_api/                       Contrato de referencia (ya no es la API de la app)
 ├── docs/
+│   ├── BACKEND_FASTAPI_POSTGRES.md       Guia del backend real y del cliente Android
+│   ├── RELEASE_FIRMADA.md                APK firmado y checklist Semana 15
 │   ├── GUIA_ESTUDIO.md                   Guia principal de estudio
 │   ├── DISERTACION.md                    Guion de exposicion y demo
 │   ├── INTEGRACION.md                    Informe de la fusion de los dos modulos
-│   ├── INTEGRACION_API_IT3.md            Integracion REST (IT3) y BASE_URL
+│   ├── INTEGRACION_API_IT3.md            Origen historico del contrato REST
 │   ├── NOTAS_TECNICAS.md                 Notas tecnicas y cierre de hardening (2026-11-19)
-│   ├── GUIA_REPLICACION_COMANDOS.html    Guia maestra de estudio y replicacion
-│   ├── informe_arquitectura.html         Informe de arquitectura (version web)
+│   ├── GUIA_REPLICACION_COMANDOS.html    Guia maestra (instantanea historica 19-11-2026)
+│   ├── informe_arquitectura.html         Informe de arquitectura (instantanea historica)
 │   └── INFORME_ARQUITECTURA.pdf          Informe de arquitectura (version PDF)
 ├── gradle/
 │   ├── libs.versions.toml                Catalogo de versiones
@@ -479,10 +597,12 @@ limpio_model/
 
 Documentacion detallada:
 
+- [Backend FastAPI + PostgreSQL](docs/BACKEND_FASTAPI_POSTGRES.md): arquitectura real, endpoints, usuarios demo, arranque Linux/Windows, `DATABASE_URL`, `SECRET_KEY` y configuración Android (`api.base.url`, cleartext).
+- [Release firmada](docs/RELEASE_FIRMADA.md): checklist con estado real, keystore externo, credenciales locales y verificación con `apksigner`.
 - [Guia de estudio](docs/GUIA_ESTUDIO.md): arquitectura, componentes, diagramas y flujos paso a paso del modulo de bienestar.
 - [Guion de disertacion](docs/DISERTACION.md): bloques de exposicion, demo en vivo, preguntas y checklist.
 - [Informe de integracion](docs/INTEGRACION.md): objetivo, decision (ADR), inventario, backup, build, pruebas y trazabilidad de la unificacion de los dos modulos.
-- [Integración con API REST (IT3)](docs/INTEGRACION_API_IT3.md): funcionalidad Documentos contra `GET /documentos`, contrato JSON, cadena Compose → ViewModel → Repository → Retrofit → API, estados, pruebas y registro de comandos.
+- [Integración con API REST (IT3)](docs/INTEGRACION_API_IT3.md): origen histórico del contrato `GET /documentos`, cadena Compose → ViewModel → Repository → Retrofit, estados, pruebas y registro de comandos.
 - [Notas técnicas y cierre de hardening](docs/NOTAS_TECNICAS.md): entrada fechada del 19 de noviembre de 2026 con siembra transaccional, login robusto, arranque tolerante, inventario de tests, configuracion Gradle y trazabilidad Lemoria.
 
 ## Guía maestra de estudio y replicación
@@ -493,7 +613,7 @@ Contenido de la guía:
 
 - **Arquitectura y componentes**: vista de capas, app unificada con portal, núcleo de navegación y los dos módulos (Bienestar — Lemac DataLab y Gestión Documental RR.HH.), con sus componentes transversales.
 - **Modelo de datos y flujo de datos**: las 2 bases Room (`lemac_datalab.db` y `gestion_documental.db`), estados, 7 roles y el recorrido de extremo a extremo (crear y editar un registro, exportar CSV, foto de perfil, login y permisos, documento con solicitud y aprobación).
-- **Pruebas**: las 105 pruebas unitarias JVM (33 de bienestar + 72 de gestión documental), las 9 instrumentadas (8 de siembra Room + 1 smoke Compose), cómo ejecutarlas, la limitación de entorno (`adb` no está en el PATH y no hay dispositivo/emulador conectado) y qué queda fuera de cobertura.
+- **Pruebas**: 104 pruebas unitarias JVM (33 de bienestar + 71 de gestión documental), las 9 instrumentadas (8 de siembra Room + 1 smoke Compose), cómo ejecutarlas, la limitación de entorno (`adb` no está en el PATH y no hay dispositivo/emulador conectado) y qué queda fuera de cobertura. El HTML/PDF maestro cita 105 por ser una instantánea del 19-11-2026; la cifra vigente es 104.
 - **Replicación paso a paso en 13 fases**: desde preparar el entorno y crear el proyecto hasta Room, repositorios, ViewModels, UI Compose, funciones transversales, pruebas, build, Git/GitHub, flujo SDD con Lemoria y checklist final.
 - **Catálogo completo de comandos**: Lemoria, Gradle, Git, ADB y Android SDK (más utilidades de Linux usadas), con el comando exacto y su propósito.
 - **Solución de errores comunes**: diagnósticos y correcciones para los fallos más frecuentes al compilar, instalar o replicar.
@@ -521,7 +641,7 @@ git status
 git log --oneline -1
 ```
 
-`git log --oneline -1` muestra el ultimo commit y `git status` indica si hay cambios pendientes. No deben aparecer `local.properties`, `build/`, `.gradle/`, `.idea/` ni archivos `.apk` como archivos versionados. El archivo `.gitignore` ya los excluye.
+`git log --oneline -1` muestra el ultimo commit y `git status` indica si hay cambios pendientes. No deben aparecer `local.properties`, `backend/.env`, `build/`, `.gradle/`, `.idea/` ni archivos `.apk`, `.jks` o de credenciales de firma como archivos versionados. El archivo `.gitignore` (y `backend/.gitignore`) ya los excluye; las contraseñas de firma están en un archivo local fuera del repositorio.
 
 El comando `git init` ya no forma parte de esta guia porque el repositorio local existe. Solo seria necesario si en otra maquina se parte de una copia de archivos sin historial Git.
 
@@ -552,7 +672,7 @@ El `.gitignore` excluye, entre otros:
 
 - `.gradle/` y `build/` (artefactos de Gradle).
 - `.kotlin/` (cache del compilador).
-- `local.properties` (ruta local del SDK y datos de la maquina).
+- `local.properties` (ruta local del SDK, `api.base.url` y credenciales de firma leídas por Gradle). No se versiona: cambiar la URL del backend no requiere editar `ApiConfig.kt`.
 - `.idea/`, `*.iml` (configuracion local de Android Studio).
 - `captures/`, `*.apk`, `*.aab`, `*.ap_`, `*.dex`.
 - `*.jks`, `*.keystore`, `keystore.properties` (material de firma).

@@ -2,6 +2,8 @@
 
 Este documento propone una exposicion de 10 a 15 minutos sobre el proyecto Android `limpio_moviles`, la app unificada que entrega los dos trabajos academicos en un solo APK. Incluye bloques con tiempos, un guion sugerido, el orden de la demo en vivo, puntos tecnicos para mencionar, preguntas posibles del profesor y una lista de verificacion previa. El foco de la exposicion es el modulo de bienestar **Lemac DataLab**; el modulo de **Gestion Documental RR.HH.** se presenta desde el portal, con una demo corta de login y flujo documental.
 
+> **Estado vigente (2026-11-25):** la cifra correcta de pruebas JVM es **104/104** (33 bienestar + 71 gestion; `ApiConfigTest` tiene 4). Las menciones a 105 son del cierre del 19-11-2026. La sincronizacion de bienestar sigue siendo simulada con `FakeLemacApi`, pero **Documentos en línea** consume el backend FastAPI + PostgreSQL real (`backend/`); el mock de `tools/mock_api` es solo contrato de referencia. Ver [BACKEND_FASTAPI_POSTGRES.md](BACKEND_FASTAPI_POSTGRES.md) y [RELEASE_FIRMADA.md](RELEASE_FIRMADA.md).
+
 ## Datos de la presentacion
 
 - **Material de traspaso para principiantes (complementario):** ver [README](../README.md#traspaso-y-replicación-para-principiantes), [GUIA_ESTUDIO](GUIA_ESTUDIO.md) (glosario, mapa de carpetas y recorrido por capas) y [NOTAS_TECNICAS](NOTAS_TECNICAS.md) (flujo SDD con Lemoria y trazabilidad).
@@ -18,8 +20,8 @@ Si se olvida todo lo demas, recordar estas cinco ideas:
 1. Es un MVP academico con datos ficticios o sinteticos; no es diagnostico ni tratamiento.
 2. La app es un **portal unificado** con dos modulos (bienestar y gestion documental), cada uno con su base Room propia; la arquitectura es UI Compose, un ViewModel compartido, repositorios y fuentes de datos locales.
 3. Room guarda los registros y emite `Flow`; el ViewModel lo convierte en `StateFlow` y la UI lo recolecta con `collectAsStateWithLifecycle`.
-4. La sincronizacion de bienestar es simulada con `FakeLemacApi` y no hay backend real. Antes de IT3 tampoco habia permiso `INTERNET`; desde IT3 el modulo de gestion documental consume `GET /documentos` de una API REST simulada local (ver [INTEGRACION_API_IT3.md](INTEGRACION_API_IT3.md)). La salida real de datos de bienestar es la **exportacion CSV local**, con el selector de documentos del sistema (SAF).
-5. Hay 105 pruebas unitarias JVM (33 de bienestar y 72 de gestion documental) y 9 instrumentadas (8 de siembra Room y 1 smoke Compose), compiladas pero no ejecutadas aqui porque `adb` no está en el PATH y no hay dispositivo/emulador conectado.
+4. La sincronizacion de bienestar es simulada con `FakeLemacApi`. Antes de IT3 tampoco habia permiso `INTERNET`; desde IT3 el modulo de gestion documental consume `GET /documentos`, primero contra el mock local y hoy contra el backend FastAPI + PostgreSQL real (ver [BACKEND_FASTAPI_POSTGRES.md](BACKEND_FASTAPI_POSTGRES.md)). La salida real de datos de bienestar es la **exportacion CSV local**, con el selector de documentos del sistema (SAF).
+5. Hay 104 pruebas unitarias JVM (33 de bienestar y 71 de gestion documental) y 9 instrumentadas (8 de siembra Room y 1 smoke Compose), compiladas pero no ejecutadas aqui porque `adb` no está en el PATH y no hay dispositivo/emulador conectado.
 
 ## Guion por bloques
 
@@ -29,7 +31,7 @@ Objetivo: presentar el problema y el alcance en una frase.
 
 Guion sugerido:
 
-> "Entregamos los dos trabajos como una sola app. Al abrirla aparece un portal con dos modulos: Lemac DataLab, una aplicacion Android de autorregistro para cuatro ambitos de bienestar —neurodesarrollo, habilidades DBT, estado de animo y adicciones—, y Gestion Documental RR.HH., el flujo documental de una institucion de salud con roles, aprobaciones y auditoria. Hoy nos concentramos en el modulo de bienestar: la persona elige un ambito, registra que paso, con que intensidad y que estrategia uso, y despues puede revisar su historial, un resumen y exportar sus datos a CSV. Es un MVP academico: usa datos ficticios o sinteticos, no es diagnostico ni tratamiento, y no tiene backend real."
+> "Entregamos los dos trabajos como una sola app. Al abrirla aparece un portal con dos modulos: Lemac DataLab, una aplicacion Android de autorregistro para cuatro ambitos de bienestar —neurodesarrollo, habilidades DBT, estado de animo y adicciones—, y Gestion Documental RR.HH., el flujo documental de una institucion de salud con roles, aprobaciones y auditoria. Hoy nos concentramos en el modulo de bienestar: la persona elige un ambito, registra que paso, con que intensidad y que estrategia uso, y despues puede revisar su historial, un resumen y exportar sus datos a CSV. Es un MVP academico: usa datos ficticios o sinteticos, no es diagnostico ni tratamiento; el modulo de bienestar no tiene backend, mientras que Documentos en línea consume un backend FastAPI + PostgreSQL real."
 
 Mencionar que el APK unico ya contiene ambos modulos (un solo modulo Gradle `:app`, una sola Activity y una sola clase Application) y que cada modulo conserva su base Room propia (`lemac_datalab.db` y `gestion_documental.db`), de modo que los datos de bienestar y los laborales simulados nunca se mezclan. La app visible se llama "Lemac DataLab + Gestion Documental" aunque el proyecto tecnico se llame `limpio_moviles`.
 
@@ -147,9 +149,9 @@ Objetivo: demostrar criterio y cerrar con una idea clara.
 
 Puntos:
 
-- La app no tiene backend real, autenticacion en bienestar, cifrado ni migraciones de Room.
-- La sincronizacion solo marca una bandera local.
-- Hay 105 pruebas unitarias JVM: 33 de bienestar (validador, resumen, generador CSV, repositorio con DAO falsificado y ViewModel en JVM sin Robolectric) y 72 de gestion documental (validadores, permisos, flujo de modificacion, reportes, tipos MIME, las 14 de IT3, las 5 de regresion de `BASE_URL` y las 10 de `SesionRepositoryTest`).
+- La app no tiene backend para bienestar, autenticacion en bienestar, cifrado ni migraciones de Room; el modulo de documentos sí tiene backend real y login demo en servidor.
+- La sincronizacion de bienestar solo marca una bandera local.
+- Hay 104 pruebas unitarias JVM: 33 de bienestar (validador, resumen, generador CSV, repositorio con DAO falsificado y ViewModel en JVM sin Robolectric) y 71 de gestion documental (validadores, permisos, flujo de modificacion, reportes, tipos MIME, las 14 de IT3, las 4 de invariantes de la URL y las 10 de `SesionRepositoryTest`).
 - Hay 9 pruebas instrumentadas: 8 de siembra Room sobre base real (transaccionalidad, ids reales, reparacion de siembras parciales) y 1 smoke Compose del portal. Compilan, pero no se ejecutaron en este entorno porque no hay `adb`/dispositivo; casi no hay pruebas de interfaz fuera del portal.
 - Hardening (19 de noviembre de 2026): siembra transaccional y convergente, auditoria best-effort con `CancellationException` propagada, sesion consistente ante cancelacion de auditoria y arranque tolerante a fallos. Review aprobado con observaciones resueltas; commit `8832145` aun no pusheado.
 - El ViewModel de bienestar es unico y compartido; para una app mas grande convendria separar por pantalla.
@@ -159,7 +161,7 @@ Puntos:
 
 Cierre sugerido:
 
-> "El proyecto demuestra un flujo completo y verificable: el usuario registra, la validacion protege la calidad del dato, Room lo persiste, el Flow actualiza la interfaz y el resumen agrega la informacion. Los datos solo salen del dispositivo cuando el usuario decide exportarlos: un CSV local, sin nube y sin permisos extra. Las limitaciones estan documentadas a proposito: reconocerlas es parte del diseno. Lo que falta para produccion es backend real, cifrado, migraciones y ejecutar las pruebas instrumentadas en un dispositivo."
+> "El proyecto demuestra un flujo completo y verificable: el usuario registra, la validacion protege la calidad del dato, Room lo persiste, el Flow actualiza la interfaz y el resumen agrega la informacion. Los datos de bienestar solo salen del dispositivo cuando el usuario decide exportarlos: un CSV local, sin nube y sin permisos extra. Las limitaciones estan documentadas a proposito: reconocerlas es parte del diseno. Lo que falta para produccion es backend para bienestar, cifrado, migraciones y ejecutar las pruebas instrumentadas en un dispositivo; el backend real ya cubre el modulo de documentos."
 
 ## Version corta de 10 minutos
 
@@ -364,7 +366,7 @@ Esta seccion detalla como demostrar la exportacion de datos en la disertacion. E
 - El CSV es **texto plano** e incluye el alias y las notas: conviene tratarlo como informacion privada y guardar el archivo en un lugar seguro.
 - La exportacion no borra nada ni reemplaza a la sincronizacion (que sigue simulada con `FakeLemacApi`).
 - No hay cifrado ni exportacion parcial por ambito: siempre se exportan todos los registros guardados en el dispositivo.
-- No se sube nada a la nube: el archivo queda donde el usuario lo decida. Antes de IT3 la app no declaraba `INTERNET`; desde IT3 sí lo declara, pero solo para la API REST simulada local de documentos.
+- No se sube nada a la nube desde bienestar: el archivo CSV queda donde el usuario lo decida. Antes de IT3 la app no declaraba `INTERNET`; desde IT3 sí lo declara para documentos, primero contra el mock local y hoy contra el backend FastAPI real.
 
 ## Puntos tecnicos que conviene mencionar
 
@@ -375,17 +377,17 @@ Esta seccion detalla como demostrar la exportacion de datos en la disertacion. E
 5. **Ciclo de vida.** `collectAsStateWithLifecycle` y `SharingStarted.WhileSubscribed(5_000)`.
 6. **Un solo ViewModel compartido.** Es una decision de MVP; simplifica y tiene como costo un estado global.
 7. **Repository como fachada.** `RegistroRepository` decide insertar o actualizar y coordina Room con la API.
-8. **API simulada detras de una interfaz.** `LemacApi` permite cambiar `FakeLemacApi` por una implementacion real.
+8. **API simulada de bienestar detras de una interfaz.** `LemacApi` permite cambiar `FakeLemacApi` por una implementacion real; la API de documentos ya es real en `backend/`.
 9. **Room con Flow.** Las consultas reactivas evitan refrescos manuales.
 10. **Validacion fuera de la UI.** `RegistroValidator` es testeable y reutilizable.
 11. **Calculo puro.** `ResumenCalculator` no depende de Android y se prueba con JUnit.
 12. **Permisos en contexto.** Las notificaciones se piden cuando se necesitan, no al iniciar. La foto de perfil no requiere permiso `CAMERA` porque la captura delega en la app de camara del sistema (`ACTION_IMAGE_CAPTURE` + `EXTRA_OUTPUT` hacia un temporal propio compartido con `FileProvider`, mediante un contrato custom mas defensivo que el estandar); la orientacion EXIF se corrige antes de mostrar y guardar, y la decodificacion y el guardado van a `Dispatchers.IO`.
 13. **WorkManager para trabajo diferible.** Sobrevive a reinicios y no requiere la app abierta.
-14. **Privacidad por diseno y por omision.** Sin `INTERNET` antes de IT3 (desde IT3 solo para la API simulada local), datos locales, notificaciones genericas y advertencias visibles.
+14. **Privacidad por diseno y por omision.** Sin `INTERNET` antes de IT3 (desde IT3 para los documentos: primero mock local y hoy backend FastAPI real), datos locales en bienestar, notificaciones genericas y advertencias visibles.
 15. **Honestidad sobre limites.** No hay cifrado, migraciones ni pruebas de UI; decirlo suma criterio.
 16. **Catalogo de versiones.** `gradle/libs.versions.toml` centraliza versiones y evita numeros dispersos.
 17. **KSP.** Room genera codigo en compilacion; KSP es el procesador recomendado para Kotlin.
-18. **Pruebas unitarias y de integracion local.** 105 pruebas rapidas que no necesitan emulador: 33 de bienestar (incluye 7 del ViewModel en JVM) y 72 de gestion documental (incluye las 14 de IT3, 5 de `BASE_URL` y 10 de sesion), mas 9 instrumentadas compiladas (8 de Room real y 1 smoke Compose) pendientes de ejecucion en dispositivo.
+18. **Pruebas unitarias y de integracion local.** 104 pruebas rapidas que no necesitan emulador: 33 de bienestar (incluye 7 del ViewModel en JVM) y 71 de gestion documental (incluye las 14 de IT3, 4 de invariantes de la URL y 10 de sesion), mas 9 instrumentadas compiladas (8 de Room real y 1 smoke Compose) pendientes de ejecucion en dispositivo.
 19. **Exportacion CSV con SAF.** `CreateDocument("text/csv")` evita permisos de almacenamiento; BOM UTF-8 y CRLF para Excel; escapado RFC 4180 y neutralizacion de formulas; el generador (`RegistroCsvExporter`) es puro y testeable con JUnit.
 20. **Portal unificado sin mezclar dominios.** Un APK, dos paquetes (`com.example.limpio_moviles` y `com.example.gestiondocumental`), dos bases Room; `LemacApplication` como contenedor dual con dos canales de notificacion y siembra de datos demo de gestion en `Dispatchers.IO`. El hardening hizo esa siembra transaccional y convergente (SEED solo si no habia documentos, ids reales para las versiones) y tolerante a fallos en el arranque.
 21. **Semantica de edicion explicita.** Al editar se conserva la `fechaHora` original y se fuerza `sincronizado = false`, de modo que el registro editado vuelve a la cola de sincronizacion simulada; el repositorio usa insert/update explicitos (sin upsert `REPLACE`, no resucita registros borrados) y `cargarDemo` es un `@Transaction` atomico que avisa cuando ya habia datos.
@@ -408,9 +410,9 @@ Porque Navigation Compose maneja los destinos dentro de un `NavHost`. Una sola A
 
 Porque Room verifica las consultas en compilacion, genera el codigo de acceso, integra `Flow` y reduce errores. SQLite directo obligaria a escribir `Cursor`, SQL manual y conversion de tipos.
 
-### 5. Por que un repositorio si no hay backend real
+### 5. Por que un repositorio si no hay backend real en bienestar
 
-Porque igual hay dos fuentes: Room y una API simulada. El repositorio oculta esa decision y permite cambiar `FakeLemacApi` por una implementacion real sin tocar el ViewModel. Tambien ordena la logica de insertar o actualizar.
+Porque igual hay dos fuentes: Room y una API simulada. El repositorio oculta esa decision y permite cambiar `FakeLemacApi` por una implementacion real sin tocar el ViewModel. Tambien ordena la logica de insertar o actualizar. En documentos el backend ya es real y el repositorio remoto cumple la misma funcion de ocultar Retrofit al ViewModel.
 
 ### 6. Por que la API es falsa
 
@@ -434,7 +436,7 @@ Porque el proyecto usa APIs modernas y simplifica el manejo del permiso de notif
 
 ### 11. Como se protege la privacidad
 
-Con alias en lugar de nombre real, datos locales, ausencia de permiso `INTERNET` antes de IT3 (desde IT3 solo para la API REST simulada local), foto en almacenamiento interno, notificaciones genericas y advertencias visibles. El backup esta acotado a Room y preferencias, excluye explicitamente la foto y no incluye la cache (la plataforma la excluye automaticamente). Con honestidad: no hay cifrado; eso falta para produccion.
+Con alias en lugar de nombre real, datos locales en bienestar, ausencia de permiso `INTERNET` antes de IT3 (desde IT3 para los documentos: mock histórico y hoy backend FastAPI real), foto en almacenamiento interno, notificaciones genericas y advertencias visibles. El backup esta acotado a Room y preferencias, excluye explicitamente la foto y no incluye la cache (la plataforma la excluye automaticamente). Con honestidad: no hay cifrado; eso falta para produccion.
 
 ### 12. Que pasa si no hay camara o se cancela la captura
 
@@ -454,7 +456,7 @@ No. Se programa con retraso inicial hasta las 20:00, pero WorkManager puede retr
 
 ### 16. Que se prueba y que no
 
-Se prueban con JUnit **105 casos JVM**: 33 del modulo de bienestar (el validador (9), el calculador de resumen (4), el generador CSV (8), el repositorio con un DAO falsificado (5) y el ViewModel en la JVM sin Robolectric (7)) y 72 de gestion documental —el modulo Lemac DataLab— (validadores, permisos, flujo de modificacion, reportes y tipos MIME, mas las 14 de IT3, las 5 de regresion de `BASE_URL` y las 10 de `SesionRepositoryTest`). El ViewModel ya no es deuda: se cubren creacion, edicion, edicion inexistente, validacion y carga demo con dobles de las interfaces y un reloj fijo. Siguen sin cubrirse Room real, UI instrumentada, WorkManager y la escritura real SAF/ContentResolver. Es una deuda tecnica reconocida y acotada.
+Se prueban con JUnit **104 casos JVM**: 33 del modulo de bienestar (el validador (9), el calculador de resumen (4), el generador CSV (8), el repositorio con un DAO falsificado (5) y el ViewModel en la JVM sin Robolectric (7)) y 71 de gestion documental (validadores, permisos, flujo de modificacion, reportes y tipos MIME, mas las 14 de IT3, las 4 de invariantes de la URL y las 10 de `SesionRepositoryTest`). El ViewModel ya no es deuda: se cubren creacion, edicion, edicion inexistente, validacion y carga demo con dobles de las interfaces y un reloj fijo. Siguen sin cubrirse Room real, UI instrumentada, WorkManager y la escritura real SAF/ContentResolver. Es una deuda tecnica reconocida y acotada.
 
 ### 17. Por que no se uso Hilt
 
@@ -470,7 +472,7 @@ No. Room y `SharedPreferences` guardan en el sandbox de la app, pero sin cifrado
 
 ### 20. Por que (antes de IT3) no habia permiso de Internet
 
-Porque en bienestar no hay llamadas de red reales: `FakeLemacApi` solo espera 700 ms. Declarar `INTERNET` sin necesidad seria una mala practica de minimo privilegio. Desde IT3 el modulo de gestion documental sí hace una llamada de red real contra `GET /documentos`, por lo que el permiso `INTERNET` se declara y el cleartext queda restringido a `10.0.2.2`, `localhost` y `127.0.0.1`.
+Porque en bienestar no hay llamadas de red reales: `FakeLemacApi` solo espera 700 ms. Declarar `INTERNET` para bienestar sin necesidad seria una mala practica de minimo privilegio. Desde IT3 el modulo de gestion documental sí hace una llamada de red real contra `GET /documentos` (hoy al backend FastAPI), por lo que el permiso `INTERNET` se declara y el cleartext queda restringido a `10.0.2.2`, `localhost` y `127.0.0.1`, más la IP LAN que se añada explícitamente; con HTTPS no hay que ampliar la lista.
 
 ### 21. Por que `fallbackToDestructiveMigration`
 
@@ -478,7 +480,7 @@ Porque es un MVP con version 1 y se prioriza no bloquear el arranque ante un cam
 
 ### 22. Que mejoraria primero
 
-Antes de agregar funciones: migraciones de Room, pruebas de Room real y de UI instrumentada, cifrado o almacenamiento seguro, y completar la politica de backup (hoy acotada a Room y preferencias, y sin cifrado). Despues: backend real, exportacion parcial por ambito (hoy se exportan todos los registros de una vez) y configuracion de la hora del recordatorio.
+Antes de agregar funciones: migraciones de Room, pruebas de Room real y de UI instrumentada, cifrado o almacenamiento seguro, y completar la politica de backup (hoy acotada a Room y preferencias, y sin cifrado). Despues: backend real para bienestar, exportacion parcial por ambito (hoy se exportan todos los registros de una vez) y configuracion de la hora del recordatorio. El backend de documentos ya existe y se documenta en [BACKEND_FASTAPI_POSTGRES.md](BACKEND_FASTAPI_POSTGRES.md).
 
 ### 23. Por que el ViewModel es compartido
 
@@ -517,7 +519,7 @@ La fecha original se conserva. Al editar, `guardar()` relee el registro existent
 ### La noche anterior
 
 - [ ] Ejecutar `./gradlew :app:assembleDebug` y confirmar que compila.
-- [ ] Ejecutar `./gradlew :app:testDebugUnitTest` y confirmar las 105 pruebas JVM.
+- [ ] Ejecutar `./gradlew :app:testDebugUnitTest` y confirmar las 104 pruebas JVM.
 - [ ] Si hay emulador/dispositivo con `adb`, ejecutar `./gradlew :app:connectedDebugAndroidTest` y confirmar las 9 instrumentadas (aqui solo se compilaron con `assembleDebugAndroidTest`).
 - [ ] Abrir el reporte de pruebas y verificar que no hay fallos.
 - [ ] Revisar que el emulador tenga Android 13 (API 33) o superior.
@@ -528,7 +530,7 @@ La fecha original se conserva. Al editar, `guardar()` relee el registro existent
 - [ ] Confirmar que `docs/GUIA_ESTUDIO.md` y `docs/DISERTACION.md` estan actualizados.
 - [ ] Verificar que el repositorio local este limpio y hacer el push cuando el repositorio remoto ya exista.
 
-Referencia de la verificacion previa (12 de noviembre de 2026, antes de IT3), con clean build: `clean compileDebugKotlin testDebugUnitTest assembleDebug` con `BUILD SUCCESSFUL`, 76/76 pruebas (33 de bienestar + 43 de gestion documental), y APK de debug de ~62 MB (64,915,563 bytes). Verificacion de IT3 (15 de noviembre de 2026): `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --console=plain --no-daemon` con `BUILD SUCCESSFUL`; el arbol de `d648c7e` tenia 95 pruebas (33 de bienestar + 62 de gestion documental; el informe de IT3 documento 90 por omission de `ApiConfigTest`). **Verificacion del hardening (19 de noviembre de 2026, commit `8832145`): 105/105 pruebas JVM, 0 fallidas (33 de bienestar + 72 de gestion documental) y `assembleDebugAndroidTest` correcto con 9 instrumentadas compiladas, no ejecutadas porque `adb` no está en el PATH y no hay dispositivo/emulador conectado.** Entorno: JVM 21, Android SDK en `/home/simon/Android/Sdk` y `google-chrome` en `/usr/bin/google-chrome`. Se mantiene el manifest fusionado sin `uses-permission` de `CAMERA` y con el `FileProvider` y su `file_paths`. Repetir esta verificacion si se vuelve a tocar codigo.
+Referencia de la verificacion previa (12 de noviembre de 2026, antes de IT3), con clean build: `clean compileDebugKotlin testDebugUnitTest assembleDebug` con `BUILD SUCCESSFUL`, 76/76 pruebas (33 de bienestar + 43 de gestion documental), y APK de debug de ~62 MB (64,915,563 bytes). Verificacion de IT3 (15 de noviembre de 2026): `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --console=plain --no-daemon` con `BUILD SUCCESSFUL`; el arbol de `d648c7e` tenia 95 pruebas (33 de bienestar + 62 de gestion documental; el informe de IT3 documento 90 por omission de `ApiConfigTest`). **Verificacion del hardening (19 de noviembre de 2026, commit `8832145`): 105/105 pruebas JVM, 0 fallidas (33 de bienestar + 72 de gestion documental). Verificacion vigente (25 de noviembre de 2026): 104/104 JVM, 0 fallidas (33 + 71; `ApiConfigTest` tiene 4).** `assembleDebugAndroidTest` correcto con 9 instrumentadas compiladas, no ejecutadas porque `adb` no está en el PATH y no hay dispositivo/emulador conectado. Entorno: JVM 21, Android SDK en `/home/simon/Android/Sdk` y `google-chrome` en `/usr/bin/google-chrome`. Se mantiene el manifest fusionado sin `uses-permission` de `CAMERA` y con el `FileProvider` y su `file_paths`. Repetir esta verificacion si se vuelve a tocar codigo.
 
 ### El dia de la presentacion
 
@@ -590,5 +592,5 @@ Si se quiere una demostracion real de la notificacion, habria que preparar un me
 - "La app demuestra el ciclo completo: captura, validacion, persistencia, observacion reactiva y agregacion."
 - "Los datos solo salen del dispositivo cuando el usuario decide exportarlos: un CSV local, sin nube y sin permisos extra."
 - "Las decisiones tecnicas estan al servicio de la privacidad y de la claridad, no de la cantidad de funciones."
-- "Las limitaciones estan documentadas: no hay backend real, cifrado ni pruebas de UI; el siguiente paso seria cerrar esas brechas."
+- "Las limitaciones estan documentadas: no hay backend para bienestar, cifrado ni pruebas de UI; el siguiente paso seria cerrar esas brechas. Documentos ya tiene backend FastAPI real."
 - "Gracias. Quedo atento a preguntas."

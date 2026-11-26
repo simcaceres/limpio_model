@@ -87,6 +87,15 @@
 </head>
 <body>
 
+<div class="callout warn">
+  <b>Estado vigente (25 de noviembre de 2026) &mdash; este HTML es una instant&aacute;nea hist&oacute;rica del 19-11-2026</b>
+  Para el estado actual prevalecen <code>README.md</code>, <code>docs/BACKEND_FASTAPI_POSTGRES.md</code> y <code>docs/RELEASE_FIRMADA.md</code>.
+  Hoy la suite JVM es de <b>104/104</b> pruebas (33 bienestar + 71 gesti&oacute;n; <code>ApiConfigTest</code> tiene 4),
+  la API de documentos es un <b>backend FastAPI + PostgreSQL real</b> en <code>backend/</code>, y <code>tools/mock_api</code>
+  es solo el contrato de referencia. La URL sale de <code>api.base.url</code> en <code>local.properties</code>: no se edita <code>ApiConfig.kt</code>
+  ni hace falta recompilar para cambiar de red. Las cifras 105 y los comandos del mock que aparecen abajo son del cierre de hardening.
+</div>
+
 <!-- ============================ PORTADA ============================ -->
 <section class="cover">
   <div>
@@ -98,8 +107,8 @@
       Documento &uacute;nico para una <b>audiencia principiante sin conocimientos previos</b>: explica desde cero
       qu&eacute; es Android Studio, Kotlin, Gradle, Compose, Room o Retrofit; recorre el c&oacute;digo carpeta por
       carpeta y pantalla por pantalla; detalla la arquitectura por capas con rutas reales; documenta el flujo
-      SDD con Lemoria y sus doce pasos; y entrega los comandos de build, test, instalaci&oacute;n y de la API
-      simulada, junto con el estado verificado del proyecto al 19 de noviembre de 2026.
+      SDD con Lemoria y sus doce pasos; y entrega los comandos de build, test, instalaci&oacute;n y del backend,
+      junto con el estado verificado del proyecto al 19 de noviembre de 2026. Ver el aviso de estado vigente al inicio.
     </p>
     <div class="chips">
       <span class="chip">Audiencia: principiante sin conocimientos previos</span>
@@ -107,8 +116,8 @@
       <span class="chip">Jetpack Compose</span>
       <span class="chip">Room 2.8.5</span>
       <span class="chip">MVVM + Repository</span>
-      <span class="chip">105 pruebas JVM + 9 instrumentadas</span>
-      <span class="chip">API mock local</span>
+      <span class="chip">104 pruebas JVM + 9 instrumentadas (vigente)</span>
+      <span class="chip">Backend FastAPI real</span>
       <span class="chip">Lemoria SDD (12 pasos)</span>
     </div>
   </div>
@@ -168,7 +177,7 @@
       <ol><li>Matriz RBAC</li><li>Manifest y backup</li><li>Privacidad de datos</li></ol>
     </li>
     <li>Pruebas y calidad
-      <ol><li>Las 105 pruebas JVM y las 9 instrumentadas</li><li>Como ejecutarlas</li><li>Cobertura y deuda</li></ol>
+        <ol><li>Las 104 pruebas JVM y las 9 instrumentadas</li><li>Como ejecutarlas</li><li>Cobertura y deuda</li></ol>
     </li>
     <li>Replicacion paso a paso en otro proyecto
       <ol>
@@ -228,7 +237,7 @@
     <tr><td><b>Retrofit</b></td><td>Librería para hacer llamadas HTTP a una API de forma declarativa en Kotlin. La usa el módulo de gestión para <code>GET /documentos</code>.</td></tr>
     <tr><td><b>API / REST / HTTP GET / JSON</b></td><td>Una <b>API</b> es una interfaz para pedir datos a un servicio; <b>REST</b> es un estilo común de APIs web; <b>HTTP GET</b> es una petición para &laquo;leer&raquo; datos; <b>JSON</b> es el formato de texto (listas y objetos con llaves/valores) usado para enviarlos.</td></tr>
     <tr><td><b>Emulador</b></td><td>Teléfono virtual que corre en tu PC para probar la app sin un dispositivo físico (API 33 o superior).</td></tr>
-    <tr><td><b>10.0.2.2</b></td><td>Dirección especial: <b>desde el emulador Android</b> apunta al PC anfitrión. La app la usa por defecto en <code>ApiConfig.kt</code> (<code>BASE_URL = "http://10.0.2.2:8000/"</code>). <b>No funciona igual desde el navegador del PC</b>.</td></tr>
+    <tr><td><b>10.0.2.2</b></td><td>Dirección especial: <b>desde el emulador Android</b> apunta al PC anfitrión. La app la usa por defecto mediante <code>api.base.url=http://10.0.2.2:8000/</code> en <code>local.properties</code>, no en <code>ApiConfig.kt</code>. <b>No funciona igual desde el navegador del PC</b>.</td></tr>
     <tr><td><b>localhost / 127.0.0.1</b></td><td>&laquo;Este mismo equipo&raquo;. Úsalo en el navegador del PC para hablar con un servidor que corre en tu PC: <code>http://localhost:8000/documentos</code>.</td></tr>
     <tr><td><b>Notificación</b></td><td>Mensaje que Android muestra al usuario (por ejemplo, un recordatorio). Requiere un canal en Android moderno.</td></tr>
     <tr><td><b>WorkManager</b></td><td>Librería para programar trabajos diferidos/periódicos (aquí, el recordatorio diario aproximado).</td></tr>
@@ -272,7 +281,7 @@
 │       │   │       ├── ui/                   ← Pantallas, componentes y tema del módulo de gestión.
 │       │   │       └── viewmodel/            ← ViewModels de sesión, documentos, usuarios, auditoría.
 │       │   └── res/                          ← Recursos: textos, temas, iconos y XML de backup/red/paths.
-│       ├── test/java/com/example/            ← Pruebas unitarias JVM (105): ambos paquetes.
+│       ├── test/java/com/example/            ← Pruebas unitarias JVM (104): ambos paquetes.
 │       └── androidTest/java/com/example/     ← Pruebas instrumentadas (9; requieren emulador/adb para correr).
 ├── docs/                                     ← Documentación (guías, notas, informes, guion de disertación).
 │   ├── GUIA_ESTUDIO.md                       ← Glosario, mapa de carpetas, arquitectura, componentes.
@@ -281,7 +290,8 @@
 │   ├── INTEGRACION.md / INTEGRACION_API_IT3.md← Unificación de módulos e integración REST (IT3).
 │   ├── GUIA_REPLICACION_COMANDOS.html        ← Fuente editable de esta guía.
 │   └── INFORME_ARQUITECTURA.pdf              ← Informe de arquitectura en PDF.
-├── tools/mock_api/                           ← API simulada local (Python): server.py, documentos.json, README.
+├── backend/                                  ← Backend FastAPI + PostgreSQL real: app/, db/, tests/.
+├── tools/mock_api/                           ← Contrato de referencia histórico: server.py, documentos.json, README.
 ├── gradle/                                   ← Versiones y wrapper de Gradle (libs.versions.toml, wrapper).
 ├── build.gradle.kts / settings.gradle.kts    ← Configuración raíz; nombre del proyecto y módulos (:app).
 ├── gradlew / gradlew.bat                     ← Scripts para ejecutar Gradle sin instalarlo aparte.
@@ -340,7 +350,7 @@
     <tr><td><b>ViewModel</b></td><td>El jefe de sala</td><td><code>.../limpio_moviles/viewmodel/RegistroViewModel.kt</code>; <code>.../gestiondocumental/viewmodel/SesionViewModel.kt</code>, <code>DocumentosRemotosViewModel.kt</code></td><td>Guarda el estado de la pantalla, valida, llama a repositorios y lanza tareas en segundo plano (<code>viewModelScope</code>).</td></tr>
     <tr><td><b>Repository</b></td><td>La despensa organizada</td><td><code>.../limpio_moviles/data/repository/RegistroRepository.kt</code>, <code>PerfilRepositorySharedPreferences.kt</code>; <code>.../gestiondocumental/data/repository/Repositorios.kt</code></td><td>Ofrece operaciones simples (&laquo;guardar registro&raquo;, &laquo;cargar perfil&raquo;) y oculta si el dato viene de Room, de un archivo o de una API.</td></tr>
     <tr><td><b>Room / DAO / Entity</b></td><td>El archivo de la casa</td><td><code>.../limpio_moviles/data/local/LemacDatabase.kt</code> (<code>lemac_datalab.db</code>), <code>RegistroDao.kt</code>, <code>RegistroEntity.kt</code>; <code>.../gestiondocumental/data/local/GestionDatabase.kt</code>, <code>Sembrador.kt</code></td><td>Guarda y lee datos persistentes con SQLite a través de Room; el DAO declara las consultas y la entidad la tabla.</td></tr>
-    <tr><td><b>Red / Retrofit y API simulada</b></td><td>El mensajero</td><td>Bienestar: <code>.../data/remote/LemacApi.kt</code> / <code>FakeLemacApi</code> (simula 700 ms, sin red). Gestión: <code>.../gestiondocumental/data/remote/ApiConfig.kt</code>, <code>DocumentosApiService.kt</code> (<code>@GET("documentos")</code>), <code>DocumentoDto.kt</code>, <code>RedDocumentos.kt</code></td><td>Bienestar simula la sincronización. Gestión consume <code>GET /documentos</code> de una API REST local y muestra Cargando/Datos/Error.</td></tr>
+    <tr><td><b>Red / Retrofit y backend real</b></td><td>El mensajero</td><td>Bienestar: <code>.../data/remote/LemacApi.kt</code> / <code>FakeLemacApi</code> (simula 700 ms, sin red). Gestión: <code>.../gestiondocumental/data/remote/ApiConfig.kt</code>, <code>DocumentosApiService.kt</code> (<code>@GET("documentos")</code>), <code>DocumentoDto.kt</code>, <code>RedDocumentos.kt</code></td><td>Bienestar simula la sincronización. Gestión consume <code>GET /documentos</code> del backend FastAPI y muestra Cargando/Datos/Error.</td></tr>
     <tr><td><b>Application</b></td><td>Quien abre el local</td><td><code>.../limpio_moviles/LemacApplication.kt</code> (declarada en <code>app/src/main/AndroidManifest.xml</code>)</td><td>Crea canales de notificación, las bases y los repositorios de ambos módulos, y lanza la siembra de datos demo de gestión (transaccional y tolerante a fallos).</td></tr>
     <tr><td><b>Navegación raíz</b></td><td>El recepcionista</td><td><code>.../limpio_moviles/navigation/UnifiedApp.kt</code>, <code>AppNavigation.kt</code>; <code>.../gestiondocumental/navigation/</code></td><td><code>UnifiedApp</code> arranca en el portal y enruta a cada módulo sin mezclar dominios; cada módulo tiene su propio <code>NavHost</code>.</td></tr>
     <tr><td><b>Notificaciones y recordatorios</b></td><td>El timbre</td><td><code>.../limpio_moviles/util/NotificacionHelper.kt</code>, <code>RecordatorioScheduler.kt</code>, <code>RecordatorioWorker.kt</code></td><td>Programan y muestran recordatorios con WorkManager. Texto genérico, sin datos sensibles.</td></tr>
@@ -435,7 +445,7 @@ adb devices</code></pre>
 <table>
   <thead><tr><th style="width:34%">Ítem</th><th>Resultado real</th></tr></thead>
   <tbody>
-    <tr><td>Pruebas unitarias JVM</td><td><b>105 pruebas, 0 fallos</b> (33 de bienestar + 72 de gestión documental; +10 de <code>SesionRepositoryTest</code> en el hardening). Antes de IT3 eran 76; tras IT3, 95.</td></tr>
+    <tr><td>Pruebas unitarias JVM</td><td><b>104 pruebas, 0 fallos en el estado vigente</b> (33 de bienestar + 71 de gestión documental; <code>ApiConfigTest</code> tiene 4 desde que la URL sale de <code>local.properties</code>). En el cierre del hardening fueron 105 (33 + 72; +10 de <code>SesionRepositoryTest</code>). Antes de IT3 eran 76; tras IT3, 95.</td></tr>
     <tr><td>Pruebas instrumentadas</td><td><b>9</b> (8 <code>SembradorInstrumentedTest</code> + 1 <code>PortalSmokeTest</code>). <b>Compilan</b> con <code>assembleDebugAndroidTest</code> (&ldquo;BUILD SUCCESSFUL&rdquo;) pero <b>no se han ejecutado</b>: el entorno no tiene <code>adb</code> ni dispositivo/emulador conectado.</td></tr>
     <tr><td>Commits del cierre</td><td><code>8832145</code> (hardening: siembra transaccional, login robusto y tests) y <code>8595fb9</code> (documentación del hardening). <b>Ambos siguen sin push</b> por falta de credenciales HTTPS. El frente IT3 y la corrección de <code>BASE_URL</code> quedaron en <code>d648c7e</code>.</td></tr>
     <tr><td>APK de debug</td><td><code>app/build/outputs/apk/debug/app-debug.apk</code> (~62 MB; 64.915.563 bytes). Un único APK contiene los dos módulos y el portal.</td></tr>
@@ -447,8 +457,8 @@ adb devices</code></pre>
   Hacer <code>git push</code> cuando haya credenciales, ejecutar las 9 instrumentadas con un emulador API 33+ y <code>adb</code>, y regenerar <code>docs/informe_arquitectura.html</code> y <code>docs/INFORME_ARQUITECTURA.pdf</code> para reflejar IT3 y el hardening.
 </div>
 
-<h2>0.7 Puesta en marcha de la API mock y solución de problemas</h2>
-<p>La pantalla &laquo;Documentos en línea&raquo; necesita un servidor local encendido. Es un programa Python de la biblioteca estándar: <b>no hay que instalar dependencias extra</b> y los datos son ficticios. Para comprobar Python: <code>python3 --version</code> (Linux) o <code>python --version</code> / <code>py -3 --version</code> (Windows).</p>
+<h2>0.7 Puesta en marcha de la API (backend real; mock solo como referencia histórica)</h2>
+<p>La pantalla &laquo;Documentos en línea&raquo; necesita un servidor encendido. En el estado vigente ese servidor es el <b>backend FastAPI + PostgreSQL</b> de <code>backend/</code>; ver <code>docs/BACKEND_FASTAPI_POSTGRES.md</code> para arrancarlo en Linux o Windows. Los comandos <code>python3 tools/mock_api/server.py</code> de abajo reproducen el mock de IT3 y su contrato, pero ya no son la API que usa la app. Para comprobar Python en esa reproducción: <code>python3 --version</code> (Linux) o <code>python --version</code> / <code>py -3 --version</code> (Windows).</p>
 <h3>Arranque en Linux / macOS</h3>
 <pre><code><span class="c"># Desde la raíz de limpio_model</span>
 python3 tools/mock_api/server.py
@@ -474,9 +484,9 @@ python tools\mock_api\server.py</code></pre>
   <thead><tr><th style="width:31%">Contexto (desde dónde abres la URL)</th><th style="width:30%">URL a usar</th><th>Por qué</th></tr></thead>
   <tbody>
     <tr><td>Navegador en el <b>mismo PC</b> del servidor</td><td><code>http://localhost:8000/documentos</code></td><td><code>localhost</code> significa &laquo;este mismo equipo&raquo;.</td></tr>
-    <tr><td><b>Emulador de Android</b></td><td><code>http://10.0.2.2:8000/documentos</code></td><td>Dentro del emulador, <code>10.0.2.2</code> apunta al PC anfitrión. Ya está en <code>app/src/main/java/com/example/gestiondocumental/data/remote/ApiConfig.kt</code>.</td></tr>
-    <tr><td><b>Dispositivo físico por Wi-Fi</b> (misma red)</td><td><code>http://IP_LAN_DEL_PC:8000/documentos</code> (ej. <code>192.168.1.50</code>)</td><td>Hay que permitir la IP en <code>app/src/main/res/xml/network_security_config.xml</code> (cleartext), cambiar <code>BASE_URL</code> en <code>ApiConfig.kt</code> y recompilar; y abrir el puerto 8000 en el firewall.</td></tr>
-    <tr><td><b>Dispositivo físico por USB</b> (con <code>adb</code>)</td><td><code>http://127.0.0.1:8000/documentos</code> en el dispositivo</td><td>Ejecuta <code>adb reverse tcp:8000 tcp:8000</code>, cambia <code>BASE_URL</code> a <code>http://127.0.0.1:8000/</code>, recompila e instala.</td></tr>
+    <tr><td><b>Emulador de Android</b></td><td><code>http://10.0.2.2:8000/documentos</code></td><td>Dentro del emulador, <code>10.0.2.2</code> apunta al PC anfitrión. Es el valor por defecto de <code>api.base.url</code> en <code>local.properties</code>; <code>ApiConfig.kt</code> solo lee <code>BuildConfig.API_BASE_URL</code>.</td></tr>
+    <tr><td><b>Dispositivo físico por Wi-Fi</b> (misma red)</td><td><code>http://IP_LAN_DEL_PC:8000/documentos</code> (ej. <code>192.168.1.50</code>)</td><td>Hay que permitir la IP en <code>app/src/main/res/xml/network_security_config.xml</code> (cleartext) y cambiar <code>api.base.url</code> en <code>local.properties</code>; no se edita <code>ApiConfig.kt</code> ni hace falta recompilar código. Abrir el puerto 8000 en el firewall.</td></tr>
+    <tr><td><b>Dispositivo físico por USB</b> (con <code>adb</code>)</td><td><code>http://127.0.0.1:8000/documentos</code> en el dispositivo</td><td>Ejecuta <code>adb reverse tcp:8000 tcp:8000</code> y define <code>api.base.url=http://127.0.0.1:8000/</code> en <code>local.properties</code>. No hace falta editar <code>ApiConfig.kt</code>.</td></tr>
   </tbody>
 </table>
 <h3>Comprobación rápida</h3>
@@ -492,13 +502,13 @@ http://localhost:8000/documentos   → arreglo JSON de documentos</code></pre>
   <tbody>
     <tr><td>La app muestra error o &laquo;Reintentar&raquo; y no lista documentos</td><td><b>Servidor apagado</b> (no corre <code>server.py</code>).</td><td>Inicia el servidor en una terminal, deja la ventana abierta y pulsa &laquo;Reintentar&raquo; en la app.</td></tr>
     <tr><td>Timeout al abrir <code>http://10.0.2.2:8000/...</code> en el navegador del PC</td><td>Estás usando la URL del emulador desde el PC.</td><td>Usa <code>http://localhost:8000/documentos</code> en el PC. <code>10.0.2.2</code> solo vale desde el emulador.</td></tr>
-    <tr><td><code>Address already in use</code> / puerto ocupado</td><td>Otro programa usa el puerto 8000.</td><td>Cierra ese proceso o usa <code>PORT=9000 python3 tools/mock_api/server.py</code> (y ajusta <code>ApiConfig.kt</code> + recompila si la app debe apuntar ahí).</td></tr>
-    <tr><td>El emulador no conecta, pero <code>localhost</code> en el PC sí funciona</td><td>La app apunta a otra URL o no recompilaste tras cambiarla.</td><td>Verifica <code>ApiConfig.BASE_URL</code> (debe ser <code>http://10.0.2.2:8000/</code>) y que <code>network_security_config.xml</code> permita cleartext a <code>10.0.2.2</code>. Recompila e instala.</td></tr>
-    <tr><td>Dispositivo físico por Wi-Fi no conecta</td><td>IP incorrecta, firewall o falta permiso de cleartext para esa IP.</td><td>Usa la IP LAN correcta (<code>ipconfig</code> en Windows), abre el puerto 8000 en el firewall (regla de entrada TCP, perfil privado), agrega la IP al XML, cambia <code>BASE_URL</code> y recompila.</td></tr>
+    <tr><td><code>Address already in use</code> / puerto ocupado</td><td>Otro programa usa el puerto 8000.</td><td>Cierra ese proceso o usa <code>PORT=9000 python3 tools/mock_api/server.py</code> (y ajusta <code>api.base.url</code> en <code>local.properties</code> si la app debe apuntar ahí).</td></tr>
+    <tr><td>El emulador no conecta, pero <code>localhost</code> en el PC sí funciona</td><td>La app apunta a otra URL o el servidor no está levantado.</td><td>Verifica <code>api.base.url</code> en <code>local.properties</code> (debe ser <code>http://10.0.2.2:8000/</code> para emulador) y que <code>network_security_config.xml</code> permita cleartext a <code>10.0.2.2</code>. Gradle regenera <code>BuildConfig</code> al sincronizar; no hace falta editar <code>ApiConfig.kt</code>.</td></tr>
+    <tr><td>Dispositivo físico por Wi-Fi no conecta</td><td>IP incorrecta, firewall o falta permiso de cleartext para esa IP.</td><td>Usa la IP LAN correcta (<code>ipconfig</code> en Windows), abre el puerto 8000 en el firewall (regla de entrada TCP, perfil privado), agrega la IP al XML y actualiza <code>api.base.url</code> en <code>local.properties</code>.</td></tr>
     <tr><td>Responde pero la lista sale vacía o con error de datos</td><td>JSON inválido o contrato no esperado.</td><td>Revisa <code>tools/mock_api/documentos.json</code> y que el servidor imprima peticiones sin errores en la terminal.</td></tr>
   </tbody>
 </table>
-<p><b>Archivos relevantes:</b> <code>tools/mock_api/server.py</code> (endpoints <code>/documentos</code> y <code>/health</code>), <code>tools/mock_api/documentos.json</code> (datos ficticios), <code>app/src/main/java/com/example/gestiondocumental/data/remote/ApiConfig.kt</code> (URL base) y <code>app/src/main/res/xml/network_security_config.xml</code> (dominios con cleartext permitido).</p>
+<p><b>Archivos relevantes:</b> <code>backend/app/main.py</code> y <code>backend/app/routers/documentos.py</code> (API real), <code>tools/mock_api/server.py</code> y <code>tools/mock_api/documentos.json</code> (contrato histórico), <code>local.properties</code> (<code>api.base.url</code>), <code>ApiConfig.kt</code> (consume <code>BuildConfig.API_BASE_URL</code>) y <code>app/src/main/res/xml/network_security_config.xml</code> (dominios con cleartext permitido).</p>
 
 <h2>0.8 Enlaces y referencias del repositorio</h2>
 <p>Todo lo que se explica en esta guía proviene de estos archivos del repositorio <code>limpio_model</code>. Son la fuente autorizada: si algo cambia en el código, se actualizan ellos y después este PDF.</p>
@@ -511,7 +521,9 @@ http://localhost:8000/documentos   → arreglo JSON de documentos</code></pre>
     <tr><td><code>docs/DISERTACION.md</code></td><td>Guion de exposición de 10-15 minutos, demo en vivo y preguntas frecuentes del profesor.</td></tr>
     <tr><td><code>docs/INTEGRACION.md</code></td><td>Cómo se unificaron bienestar y gestión documental en un solo APK y dos bases Room.</td></tr>
     <tr><td><code>docs/INTEGRACION_API_IT3.md</code></td><td>Detalle técnico de <code>GET /documentos</code> con Retrofit, Gson, OkHttp y StateFlow.</td></tr>
-    <tr><td><code>tools/mock_api/README.md</code></td><td>Arranque de la API simulada en Linux/Windows, URLs por contexto y solución de problemas.</td></tr>
+    <tr><td><code>docs/BACKEND_FASTAPI_POSTGRES.md</code></td><td>Backend real: endpoints, PostgreSQL, arranque Linux/Windows, red y configuración Android.</td></tr>
+    <tr><td><code>docs/RELEASE_FIRMADA.md</code></td><td>Release firmada: checklist Semana 15, keystore, <code>assembleRelease</code> y <code>apksigner</code>.</td></tr>
+    <tr><td><code>tools/mock_api/README.md</code></td><td>Contrato de referencia histórico: arranque del mock en Linux/Windows, URLs por contexto y solución de problemas.</td></tr>
     <tr><td><code>docs/GUIA_REPLICACION_COMANDOS.html</code></td><td>Fuente editable de este documento; con CSS A4 para generar el PDF con LibreOffice.</td></tr>
     <tr><td><code>~/Descargas/Guia_Estudio_y_Replicacion_Lemac_DataLab.pdf</code></td><td>PDF final entregado, generado desde el HTML anterior.</td></tr>
   </tbody>
@@ -571,7 +583,7 @@ http://localhost:8000/documentos   → arreglo JSON de documentos</code></pre>
 <h2>2.2 Estado real y metricas</h2>
 <div class="kpi">
   <div><b>96</b><span>archivos Kotlin</span></div>
-  <div><b>105</b><span>pruebas JVM verdes</span></div>
+  <div><b>104</b><span>pruebas JVM verdes (vigente)</span></div>
   <div><b>9</b><span>instrumentadas (compilan)</span></div>
   <div><b>2</b><span>bases Room separadas</span></div>
   <div><b>16</b><span>pantallas Compose</span></div>
@@ -582,7 +594,7 @@ http://localhost:8000/documentos   → arreglo JSON de documentos</code></pre>
   <thead><tr><th style="width:34%">Indicador</th><th>Valor verificado</th></tr></thead>
   <tbody>
     <tr><td>Build de debug</td><td><code>BUILD SUCCESSFUL</code> con <code>assembleDebug</code> (verificado el 12-11-2026)</td></tr>
-    <tr><td>Pruebas unitarias</td><td>105/105 aprobadas, 0 fallidas, 0 errores (33 bienestar + 72 gestion) en el cierre del 19-11-2026 (commit <code>8832145</code>)</td></tr>
+    <tr><td>Pruebas unitarias</td><td><b>104/104 aprobadas, 0 fallidas, 0 errores</b> en el estado vigente (33 bienestar + 71 gestion; <code>ApiConfigTest</code> 4). En el cierre del 19-11-2026 (commit <code>8832145</code>) fueron 105/105 (33 + 72).</td></tr>
     <tr><td>Pruebas instrumentadas</td><td>9 compiladas (8 <code>SembradorInstrumentedTest</code> + 1 <code>PortalSmokeTest</code>); no ejecutadas: sin <code>adb</code>/dispositivo en el entorno</td></tr>
     <tr><td>APK de debug</td><td><code>app/build/outputs/apk/debug/app-debug.apk</code> (~62 MB; 64.915.563 bytes)</td></tr>
     <tr><td>Base de bienestar</td><td><code>lemac_datalab.db</code>, version 1, 1 entidad (<code>registros</code>)</td></tr>
@@ -594,12 +606,13 @@ http://localhost:8000/documentos   → arreglo JSON de documentos</code></pre>
 
 <div class="callout info">
   <b>Precision importante</b>
-  El proyecto no tiene backend real en la nube y no usa datos reales de salud. La sincronizacion de bienestar
-  es simulada (<code>FakeLemacApi</code>) y la exportacion es local via Storage Access Framework.
-  Desde IT3 el manifiesto <b>si declara el permiso <code>INTERNET</code></b> para una API REST <b>simulada y local</b>:
-  el trafico en claro queda restringido a <code>10.0.2.2</code>, <code>localhost</code> y <code>127.0.0.1</code>
-  (<code>res/xml/network_security_config.xml</code>). Antes de IT3 no se declaraba. Esto no es una carencia
-  accidental: es una decision de alcance y privacidad documentada en los ADR.
+  El modulo de bienestar no tiene backend y no usa datos reales de salud: su sincronizacion es simulada
+  (<code>FakeLemacApi</code>) y la exportacion es local via Storage Access Framework. El modulo de documentos
+  <b>si consume un backend real</b> FastAPI + PostgreSQL en <code>backend/</code>; el mock de <code>tools/mock_api</code>
+  es solo contrato de referencia. Desde IT3 el manifiesto declara <code>INTERNET</code> para los documentos:
+  el trafico en claro queda restringido a <code>10.0.2.2</code>, <code>localhost</code> y <code>127.0.0.1</code>,
+  mas la IP LAN que se anada explicitamente (<code>res/xml/network_security_config.xml</code>); con HTTPS no hay que ampliar la lista.
+  La URL sale de <code>api.base.url</code> en <code>local.properties</code>, no de <code>ApiConfig.kt</code>.
 </div>
 
 <h2>2.3 Alcance y limites</h2>
@@ -1184,8 +1197,8 @@ existente != null  -&gt; copia(fechaHora = existente.fechaHora, sincronizado = f
 <!-- ============================ 10 ============================ -->
 <h1>10. Pruebas y calidad</h1>
 
-<h2>10.1 Las 105 pruebas</h2>
-<p>Historial real: 76 antes de IT3 (12-11-2026), 95 tras IT3 (+14 de red con <code>MockWebServer</code> y +5 de regresion de <code>BASE_URL</code>, commit <code>d648c7e</code>) y 105 tras el hardening (+10 de <code>SesionRepositoryTest</code>, commit <code>8832145</code>). El informe de IT3 cito 90 por omitir <code>ApiConfigTest</code> del inventario; el recuento correcto es 95.</p>
+<h2>10.1 Las 104 pruebas vigentes</h2>
+<p>Historial real: 76 antes de IT3 (12-11-2026), 95 tras IT3 (+14 de red con <code>MockWebServer</code> y +5 de regresion de <code>BASE_URL</code>, commit <code>d648c7e</code>) y 105 tras el hardening (+10 de <code>SesionRepositoryTest</code>, commit <code>8832145</code>). Hoy son <b>104</b> porque <code>ApiConfigTest</code> paso de 5 a 4 invariantes cuando la URL paso a <code>local.properties</code>. El informe de IT3 cito 90 por omitir <code>ApiConfigTest</code> del inventario; el recuento correcto de ese hito es 95.</p>
 <table>
   <thead><tr><th>Modulo</th><th>Archivo</th><th style="width:12%">Pruebas</th><th>Que cubre</th></tr></thead>
   <tbody>
@@ -1195,19 +1208,19 @@ existente != null  -&gt; copia(fechaHora = existente.fechaHora, sincronizado = f
     <tr><td><code>RegistroRepositoryTest</code></td><td>5</td><td>Insertar, editar conservando fecha, inexistente, demo vacia y sin duplicar.</td></tr>
     <tr><td><code>RegistroViewModelTest</code></td><td>7</td><td>Crear, editar, editar inexistente, validacion y tres ramas de <code>cargarDemo</code>.</td></tr>
     <tr><td colspan="2"><b>Subtotal</b></td><td><b>33</b></td></tr>
-    <tr><td rowspan="12">Gestion (72)</td><td><code>ValidadoresTest</code></td><td>4</td><td>RUT, correo y campos.</td></tr>
+    <tr><td rowspan="12">Gestion (71)</td><td><code>ValidadoresTest</code></td><td>4</td><td>RUT, correo y campos.</td></tr>
     <tr><td><code>PermisosTest</code></td><td>7</td><td>Matriz RBAC por rol y categoria.</td></tr>
     <tr><td><code>PermisosCargaTest</code></td><td>9</td><td>Carga de permisos y casos sensibles.</td></tr>
     <tr><td><code>FlujoModificacionTest</code></td><td>6</td><td>Aprobar, rechazar y aplicar cambios.</td></tr>
     <tr><td><code>ReportesTest</code></td><td>9</td><td>Agregados y filtros por rol.</td></tr>
     <tr><td><code>ArchivosMimeTest</code></td><td>8</td><td>Tipos MIME y validacion de adjuntos.</td></tr>
-    <tr><td><code>ApiConfigTest</code></td><td>5</td><td>Regresion de <code>BASE_URL = http://10.0.2.2:8000/</code> (IT3).</td></tr>
+    <tr><td><code>ApiConfigTest</code></td><td>4</td><td>Invariantes de la URL configurable desde <code>local.properties</code>: termina en <code>/</code>, endpoint <code>documentos</code>, compone <code>/documentos</code> y rechaza loopback. Antes eran 5 con la IP fija.</td></tr>
     <tr><td><code>DocumentoDtoTest</code></td><td>6</td><td>Contrato JSON de <code>GET /documentos</code> (IT3).</td></tr>
     <tr><td><code>DocumentosRemotosRepositoryTest</code></td><td>4</td><td>Repositorio remoto con <code>MockWebServer</code> (IT3).</td></tr>
     <tr><td><code>DocumentosRemotosViewModelTest</code></td><td>4</td><td>ViewModel remoto con fake de la API (IT3).</td></tr>
     <tr><td><code>SesionRepositoryTest</code></td><td>10</td><td>Login robusto, auditoria best-effort y <code>CancellationException</code> (hardening).</td></tr>
-    <tr><td colspan="2"><b>Subtotal</b></td><td><b>72</b></td></tr>
-    <tr><td colspan="2"><b>TOTAL (JVM)</b></td><td><b>105</b></td><td>JUnit 4, sin Robolectric, ejecutadas en la JVM: 105/105, 0 fallos.</td></tr>
+    <tr><td colspan="2"><b>Subtotal</b></td><td><b>71</b></td></tr>
+    <tr><td colspan="2"><b>TOTAL (JVM)</b></td><td><b>104</b></td><td>JUnit 4, sin Robolectric, ejecutadas en la JVM: 104/104, 0 fallos. El total del 19-11-2026 era 105.</td></tr>
   </tbody>
 </table>
 <h3>Pruebas instrumentadas (9, compiladas pero no ejecutadas)</h3>
@@ -1237,7 +1250,7 @@ adb devices
 
 <span class="c"># Reporte HTML</span>
 xdg-open app/build/reports/tests/testDebugUnitTest/index.html</code></pre>
-<p>Resultado esperado: <code>BUILD SUCCESSFUL</code>, 105 pruebas JVM aprobadas, 0 fallidas y 0 errores. Las 9 instrumentadas compilan; ejecutarlas requiere <code>adb</code> y un emulador/dispositivo.</p>
+<p>Resultado esperado: <code>BUILD SUCCESSFUL</code>, 104 pruebas JVM aprobadas, 0 fallidas y 0 errores en el estado vigente. Las 9 instrumentadas compilan; ejecutarlas requiere <code>adb</code> y un emulador/dispositivo.</p>
 
 <h2>10.3 Cobertura y deuda tecnica</h2>
 <table>
@@ -1869,7 +1882,7 @@ lemoria task list "$PROJECT_ID"</code></pre>
 
 lemoria task status "&lt;TASK_ID&gt;" completed
 lemoria flow step "$PRD_ID" implement --status completed --output "Implementado: Room + repositorio"
-lemoria flow step "$PRD_ID" test      --status completed --output "105/105 pruebas, build OK"
+lemoria flow step "$PRD_ID" test      --status completed --output "104/104 pruebas, build OK"
 lemoria flow step "$PRD_ID" review    --status completed --output "Aprobado con observaciones menores"</code></pre>
 
 <h3>Paso 12.6 Commit con trazabilidad</h3>
@@ -1893,7 +1906,7 @@ lemoria flow step "$PRD_ID" commit --status completed --output "Commit $SHA con 
 lemoria vault sync "$PROJECT_ID"
 lemoria flow step "$PRD_ID" vault_sync --status completed --output "Vault sincronizado"
 
-lemoria conv add "$CONV_ID" agent "Resumen: tareas completadas, pruebas 105/105, commit $SHA"
+lemoria conv add "$CONV_ID" agent "Resumen: tareas completadas, pruebas 104/104, commit $SHA"
 lemoria flow step "$PRD_ID" consolidate --status completed --output "Conversacion consolidada"
 
 <span class="c"># Checklist final</span>
@@ -2079,7 +2092,7 @@ lemoria flow status "$PRD_ID"</code></pre>
     <tr><td><code>cp archivo.pdf ~/Descargas/</code></td><td>Copia el entregable a Descargas.</td></tr>
     <tr><td><code>libreoffice --headless --convert-to pdf --outdir docs docs/GUIA_REPLICACION_COMANDOS.html</code></td><td>Genera este PDF desde el HTML con CSS A4 (m&eacute;todo usado en esta entrega).</td></tr>
     <tr><td><code>google-chrome --headless --print-to-pdf=salida.pdf archivo.html</code></td><td>Alternativa para convertir HTML a PDF.</td></tr>
-    <tr><td><code>python3 tools/mock_api/server.py</code></td><td>Arranca la API simulada local en el puerto 8000 (ver secci&oacute;n 0.7).</td></tr>
+    <tr><td><code>python3 tools/mock_api/server.py</code></td><td>Arranca el mock histórico de referencia en el puerto 8000; para la API real ver <code>docs/BACKEND_FASTAPI_POSTGRES.md</code>.</td></tr>
     <tr><td><code>cp docs/GUIA_REPLICACION_COMANDOS.pdf ~/Descargas/Guia_Estudio_y_Replicacion_Lemac_DataLab.pdf</code></td><td>Copia el PDF final a Descargas.</td></tr>
   </tbody>
 </table>
@@ -2104,7 +2117,7 @@ lemoria flow status "$PRD_ID"</code></pre>
     <tr><td>Lemoria no conecta a la base</td><td>PostgreSQL no esta corriendo en el puerto 5433.</td><td><code>docker compose -f ~/lemoria/docker-compose.yml up -d db</code> y <code>lemoria init</code>.</td></tr>
     <tr><td><code>lemoria flow step</code> rechaza el paso</td><td>Nombre de paso distinto al del flujo.</td><td>Usa <code>prd</code>, <code>tasks</code>, <code>implement</code>, <code>test</code>, <code>review</code>, <code>commit</code>, <code>document</code>, <code>vault_sync</code>, <code>consolidate</code>, <code>complete</code>.</td></tr>
     <tr><td>&laquo;Documentos en línea&raquo; no genera datos / da timeout con <code>10.0.2.2</code></td><td>Servidor mock apagado o URL del emulador abierta en el navegador del PC.</td><td>Arranca <code>python3 tools/mock_api/server.py</code>, usa <code>http://localhost:8000/documentos</code> en el PC y <code>http://10.0.2.2:8000/documentos</code> solo en el emulador. Tabla completa en la secci&oacute;n 0.7.</td></tr>
-    <tr><td>El emulador no conecta a la API pero <code>localhost</code> s&iacute; funciona</td><td><code>BASE_URL</code> desactualizada o falta cleartext para <code>10.0.2.2</code>.</td><td>Revisa <code>ApiConfig.kt</code> y <code>network_security_config.xml</code>, recompila e instala (secci&oacute;n 0.7).</td></tr>
+    <tr><td>El emulador no conecta a la API pero <code>localhost</code> s&iacute; funciona</td><td><code>api.base.url</code> desactualizada o falta cleartext para <code>10.0.2.2</code>.</td><td>Revisa <code>local.properties</code> y <code>network_security_config.xml</code>; Gradle regenera <code>BuildConfig</code> al sincronizar (secci&oacute;n 0.7).</td></tr>
   </tbody>
 </table>
 
@@ -2144,7 +2157,7 @@ lemoria flow status "$PRD_ID"</code></pre>
     <tr><td>Stack tecnologico</td><td>Kotlin + Compose + Material 3 + Room + Navigation + Activity Result + MVVM/StateFlow.</td></tr>
     <tr><td>Modelo de datos unico</td><td>Una entidad <code>RegistroEntity</code> con campo <code>ambito</code> en lugar de cuatro tablas.</td></tr>
     <tr><td>Recurso nativo camara</td><td>Captura con intent y contrato propio; sin CameraX.</td></tr>
-    <tr><td>API remota simulada</td><td><code>LemacApi</code> con <code>FakeLemacApi</code>; sin backend ni INTERNET.</td></tr>
+    <tr><td>API remota simulada en bienestar</td><td><code>LemacApi</code> con <code>FakeLemacApi</code>; sin backend ni INTERNET en ese m&oacute;dulo. Documentos usa backend FastAPI real.</td></tr>
     <tr><td>Gitignore exhaustivo</td><td>Cubre build, gradle, kotlin, local.properties, idea y material de firma.</td></tr>
     <tr><td>Backup selectivo</td><td>Allowlist de Room + SharedPreferences; excluye foto, expedientes y cache.</td></tr>
     <tr><td>I/O de foto en Dispatchers.IO</td><td>Evita bloquear el hilo principal.</td></tr>
@@ -2185,7 +2198,7 @@ lemoria flow status "$PRD_ID"</code></pre>
   <tbody>
     <tr><td><code>8595fb9</code></td><td>docs: documentacion del cierre de hardening (19-11-2026)</td><td>entrega_hito2 &middot; <b>sin push</b></td></tr>
     <tr><td><code>8832145</code></td><td>hardening: siembra transaccional, login robusto, tests JVM e instrumentados</td><td>entrega_hito2 &middot; <b>sin push</b></td></tr>
-    <tr><td><code>d648c7e</code></td><td>IT3: GET /documentos con Retrofit + correccion de BASE_URL y 5 tests de regresion</td><td>entrega_hito2</td></tr>
+    <tr><td><code>d648c7e</code></td><td>IT3: GET /documentos con Retrofit + correccion de BASE_URL y 5 tests de regresion (hoy 4 invariantes)</td><td>entrega_hito2</td></tr>
     <tr><td><code>8e87e82</code></td><td>docs: informe de arquitectura y guias a 76/33/43</td><td>entrega_hito2</td></tr>
     <tr><td><code>ded8cde</code></td><td>test: refactor de testabilidad y RegistroViewModelTest</td><td>entrega_hito2</td></tr>
     <tr><td><code>452b274</code></td><td>docs: flujo de camara y semantica de edicion</td><td>entrega_hito2</td></tr>
@@ -2277,7 +2290,7 @@ lemoria flow step "$PRD_ID" complete --status completed --output "Flujo cerrado"
   <code>docs/GUIA_ESTUDIO.md</code>, <code>docs/NOTAS_TECNICAS.md</code>, <code>docs/DISERTACION.md</code>,
   <code>docs/INTEGRACION.md</code>, <code>docs/INTEGRACION_API_IT3.md</code> y
   <code>tools/mock_api/README.md</code>), base de datos Lemoria (PRDs, tareas, decisiones, commits) y
-  verificacion de build del cierre de hardening del 19-11-2026 (105 pruebas JVM, 9 instrumentadas compiladas).
+  verificacion de build del cierre de hardening del 19-11-2026 (105 pruebas JVM, 9 instrumentadas compiladas). Estado vigente 25-11-2026: 104/104 JVM, backend FastAPI real y release firmada; ver <code>BACKEND_FASTAPI_POSTGRES.md</code> y <code>RELEASE_FIRMADA.md</code>.
   El PDF final se entrega en <code>~/Descargas/Guia_Estudio_y_Replicacion_Lemac_DataLab.pdf</code>.
 </div>
 

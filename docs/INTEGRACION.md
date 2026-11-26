@@ -3,6 +3,7 @@
 Este documento explica como y por que se fusionaron dos aplicaciones Android —el autorregistro de bienestar **Lemac DataLab** y el sistema **Gestión Documental RR.HH.**— en una sola app, en la rama `integracion` del proyecto `limpio_model`. Es la referencia de la decision tomada, del inventario de lo integrado, de la politica de respaldo, del estado de build y pruebas, y de la deuda tecnica conocida.
 
 - Fecha del informe: 10 de noviembre de 2026; actualizado el 11 de noviembre de 2026 para registrar el commit final y el 20 de noviembre de 2026 para registrar la limpieza P0 de modelos documentales duplicados (seccion 13).
+- **Estado vigente (25-11-2026):** las cifras de pruebas históricas citadas en las secciones 8, 11 y 12 corresponden a su fecha; hoy son **104/104 JVM** (33 + 71). La API de documentos ya no es simulada: la sirve el backend FastAPI + PostgreSQL de `backend/` y el mock es solo contrato de referencia. Ver [BACKEND_FASTAPI_POSTGRES.md](BACKEND_FASTAPI_POSTGRES.md) y [RELEASE_FIRMADA.md](RELEASE_FIRMADA.md).
 - Rama de la integracion: `integracion` (rama principal: `main`; el trabajo posterior sigue en `entrega_hito2`).
 - Estado: integracion compilada, probada y **commiteada**. El commit final es `13ef480` ("feat: integracion de portal unificado (Gestion Documental RRHH + Lemac DataLab Bienestar)"), seguido del ajuste `690359f` ("fix: suprimir advertencia de permisos en NotificacionHelper"). Ver la seccion de trazabilidad.
 
@@ -105,7 +106,7 @@ Todo el codigo de gestion documental se copio **dentro del mismo modulo `:app`**
 - `res/xml/file_paths.xml`: un solo `FileProvider` (authority `${applicationId}.fileprovider`) con `cache-path fotos/` (bienestar) y `files-path documentos/` (gestion). Android prohibe dos FileProvider con la misma authority.
 - `res/values/themes.xml`: solo queda el tema XML de bienestar; el estilo visual de gestion es Compose (`GestionTheme`), y el `Theme.GestionDocumental` sin referencias fue eliminado.
 - `res/xml/backup_rules.xml` y `res/xml/data_extraction_rules.xml`: reglas de respaldo selectivo por modulo (detalle en la seccion 6).
-- `AndroidManifest.xml`: sin cambios de estructura; ya declaraba `LemacApplication`, un unico `MainActivity`, `POST_NOTIFICATIONS`, `uses-feature android.hardware.camera required="false"` y ningun permiso `INTERNET` (antes de IT3; desde IT3 sí declara `INTERNET` para la API REST simulada de documentos, ver [INTEGRACION_API_IT3.md](INTEGRACION_API_IT3.md)).
+- `AndroidManifest.xml`: sin cambios de estructura; ya declaraba `LemacApplication`, un unico `MainActivity`, `POST_NOTIFICATIONS`, `uses-feature android.hardware.camera required="false"` y ningun permiso `INTERNET` (antes de IT3; desde IT3 sí declara `INTERNET`, hoy para el backend FastAPI real de documentos, ver [BACKEND_FASTAPI_POSTGRES.md](BACKEND_FASTAPI_POSTGRES.md)).
 
 ### 4.7 Pruebas
 
@@ -180,12 +181,12 @@ Las mismas reglas se aplican en tres lugares: `backup_rules.xml` (full backup, A
 - Se respalda la base de bienestar **sin consentimiento explicito** del usuario: es una decision de producto que conviene revisar (opt-in del usuario, cifrado con SQLCipher o exclusion del respaldo). Ver deuda tecnica.
 - La exclusion de `gestion_documental.db` del respaldo **no** la cifra en el dispositivo: solo evita que salga en backups y transferencias.
 - Credenciales demo en claro: los 7 usuarios de gestion comparten la clave `1234`, almacenada sin hash.
-- La app no declaraba `INTERNET` (antes de IT3), asi que nada salia del dispositivo por red. Desde IT3 sí declara `INTERNET`, pero solo para la API REST **simulada y local** de documentos, con cleartext restringido a `10.0.2.2`, `localhost` y `127.0.0.1`; el riesgo sigue acotado al dispositivo, sus respaldos, el CSV exportado y ese servidor local.
+- La app no declaraba `INTERNET` (antes de IT3), asi que nada salia del dispositivo por red. Desde IT3 sí declara `INTERNET`: hoy se usa para el **backend FastAPI real** de documentos (local o en la LAN, según `api.base.url`). El cleartext sigue restringido a `10.0.2.2`, `localhost` y `127.0.0.1` más la IP LAN que se añada explícitamente; con HTTPS no hay que ampliar la lista. La sincronización de bienestar sigue siendo local y simulada.
 - Notificaciones con texto generico, sin contenido sensible, en ambos modulos.
 
 ## 7. Deuda tecnica y limitaciones conocidas
 
-1. **Modelos documentales duplicados y sin uso en `com.example.limpio_moviles.model`: YA ELIMINADOS (limpieza P0, 20/11/2026).** El checkpoint previo a la integracion (`769e20d`) copio `Entidades.kt`, `Enums.kt`, `FlujoModificacion.kt`, `Permisos.kt`, `Reportes.kt` y `Validadores.kt` del dominio documental al paquete de bienestar. La integracion final conservo el paquete original `com.example.gestiondocumental`, por lo que esas copias en `limpio_moviles.model` quedaron **sin referencias**. **Resuelto:** las seis copias se eliminaron el **20 de noviembre de 2026** en la limpieza P0 (PRD `ed7a51cd-d10c-4d80-9779-5a35ba479c29`, task `41618648-6cab-4336-82c4-0426b829b6b5`). La fuente de verdad sigue siendo `com.example.gestiondocumental/model`, intacta; el build y las 105 pruebas JVM quedaron en verde. Esta deuda ya no esta pendiente (detalle en la seccion 13).
+1. **Modelos documentales duplicados y sin uso en `com.example.limpio_moviles.model`: YA ELIMINADOS (limpieza P0, 20/11/2026).** El checkpoint previo a la integracion (`769e20d`) copio `Entidades.kt`, `Enums.kt`, `FlujoModificacion.kt`, `Permisos.kt`, `Reportes.kt` y `Validadores.kt` del dominio documental al paquete de bienestar. La integracion final conservo el paquete original `com.example.gestiondocumental`, por lo que esas copias en `limpio_moviles.model` quedaron **sin referencias**. **Resuelto:** las seis copias se eliminaron el **20 de noviembre de 2026** en la limpieza P0 (PRD `ed7a51cd-d10c-4d80-9779-5a35ba479c29`, task `41618648-6cab-4336-82c4-0426b829b6b5`). La fuente de verdad sigue siendo `com.example.gestiondocumental/model`, intacta; el build quedó en verde (la suite era de 105 pruebas entonces y hoy es de 104). Esta deuda ya no esta pendiente (detalle en la seccion 13).
 
 2. **Literales de interfaz sin externalizar.** Casi todos los textos de ambos modulos (incluido `PortalScreen.kt`) estan hardcodeados en Kotlin; `strings.xml` solo tiene `app_name` y las 4 strings del canal/recordatorio de bienestar. Falta externalizar a recursos para consistencia, accesibilidad y futura localizacion.
 
@@ -205,7 +206,7 @@ Comandos usados para verificar la integracion, desde la raiz del proyecto:
 # Compilar el APK unico de debug (verificado con --offline)
 ./gradlew :app:assembleDebug --offline
 
-# Ejecutar todas las pruebas unitarias JVM (105)
+# Ejecutar todas las pruebas unitarias JVM (104)
 ./gradlew :app:testDebugUnitTest
 
 # Compilar las pruebas instrumentadas (sin dispositivo)
@@ -221,9 +222,9 @@ Comandos usados para verificar la integracion, desde la raiz del proyecto:
 Resultados verificados tras la integracion (actualizados el 12 de noviembre de 2026; el detalle historico de la integracion fue 69 pruebas):
 
 - `:app:assembleDebug`: **BUILD SUCCESSFUL**. APK unico en `app/build/outputs/apk/debug/app-debug.apk` (~62 MB; contiene portal + bienestar + gestion).
-- `:app:testDebugUnitTest`: **76 aprobadas, 0 fallidas** (antes de IT3). Tras IT3 (15 de noviembre de 2026), el arbol tenia **95 pruebas** (33 de bienestar + 62 de gestion documental: 43 previas + 14 de red + 5 de `ApiConfigTest`); el informe de IT3 documento 90 por omission de este ultimo archivo en el inventario. Tras el cierre de hardening (19 de noviembre de 2026, commit `8832145`), **105 aprobadas, 0 fallidas** (33 de bienestar + 72 de gestion documental).
+- `:app:testDebugUnitTest`: **76 aprobadas, 0 fallidas** (antes de IT3). Tras IT3 (15 de noviembre de 2026), el arbol tenia **95 pruebas** (33 de bienestar + 62 de gestion documental: 43 previas + 14 de red + 5 de `ApiConfigTest`); el informe de IT3 documento 90 por omission de este ultimo archivo en el inventario. Tras el cierre de hardening (19 de noviembre de 2026, commit `8832145`), **105 aprobadas, 0 fallidas** (33 + 72). En el estado vigente: **104 aprobadas, 0 fallidas** (33 + 71), porque `ApiConfigTest` paso de 5 a 4 pruebas al configurar la URL por `local.properties`.
   - Bienestar: 33 (validador 9, resumen 4, exportador CSV 8, repositorio con DAO falso 5, ViewModel en JVM 7).
-  - Gestion documental: 72 (regresion `BASE_URL` 5, sesion 10, validadores 4, permisos 7, carga de permisos 9, flujo de modificacion 6, reportes 9, MIME 8, contrato JSON IT3 6, repositorio remoto IT3 4, ViewModel remoto IT3 4).
+  - Gestion documental: 71 (regresion de invariantes de la URL 4, sesion 10, validadores 4, permisos 7, carga de permisos 9, flujo de modificacion 6, reportes 9, MIME 8, contrato JSON IT3 6, repositorio remoto IT3 4, ViewModel remoto IT3 4).
 - `:app:assembleDebugAndroidTest`: **BUILD SUCCESSFUL**. Hay **9 pruebas instrumentadas** en `app/src/androidTest`: 8 de siembra Room (`SembradorInstrumentedTest`) y 1 smoke Compose del portal (`PortalSmokeTest`). **No se ejecutaron** porque el entorno no tiene `adb` ni dispositivo/emulador; con uno disponible: `./gradlew :app:connectedDebugAndroidTest`.
 - Configuracion de tests: `unitTests.isReturnDefaultValues = true` en `app/build.gradle.kts` (necesario para `kotlinx-coroutines-test` sin `Looper` de Android); `androidx.test:core` y `androidx.test:runner` alineados a `1.6.1` en `gradle/libs.versions.toml`.
 - Reporte HTML: `app/build/reports/tests/testDebugUnitTest/index.html`.
@@ -281,7 +282,7 @@ Las respuestas de la contraparte academica definen cambios funcionales en Lemac 
 - **Alertas criticas** derivadas del autorregistro.
 - Pantalla o seccion **"Registro de hoy"**.
 - **Graficos de evolucion** de 7 y 30 dias.
-- Conexion a una **API mock** (reemplazo o evolucion de `FakeLemacApi`).
+- Conexion de **bienestar** a una API real (reemplazo de `FakeLemacApi`); la de **documentos** ya existe en `backend/`.
 
 Estos cambios afectan modelos, validadores, pantallas y pruebas del modulo de bienestar; conviene planificarlos como un PRD propio antes de tocar codigo.
 
@@ -299,7 +300,7 @@ El video deberia recorrer el portal, el flujo de bienestar y el flujo de gestion
 
 ## 11. Actualización IT3: integración con API REST
 
-La actividad **IT3** agrega una integración de red real (Retrofit + OkHttp + Gson) sobre la funcionalidad Documentos: la pantalla "Documentos en línea" consume `GET /documentos` de una API REST simulada local. Esto introduce dos cambios respecto a lo descrito en este informe: (a) el manifiesto **sí declara `INTERNET`** desde IT3 (con cleartext restringido a `10.0.2.2`, `localhost` y `127.0.0.1`), y (b) la suite sube de 76 a **95 pruebas en el arbol** (33 de bienestar + 62 de gestión documental); el informe original de IT3 cito 90 al omitir `ApiConfigTest` en el inventario. El detalle completo, el contrato del endpoint y el registro de comandos están en [INTEGRACION_API_IT3.md](INTEGRACION_API_IT3.md). Con el cierre de hardening (19 de noviembre de 2026) la suite JVM es de **105 pruebas** (33 + 72) y se añadieron 9 instrumentadas; ver la sección 12.
+La actividad **IT3** agregó una integración de red real (Retrofit + OkHttp + Gson) sobre la funcionalidad Documentos: la pantalla "Documentos en línea" consume `GET /documentos`. En IT3 se probó contra una API simulada local; en el estado actual el mismo contrato lo sirve el **backend FastAPI + PostgreSQL** de `backend/`. Esto introduce dos cambios respecto a lo descrito en este informe: (a) el manifiesto **sí declara `INTERNET`** desde IT3 (con cleartext restringido a `10.0.2.2`, `localhost` y `127.0.0.1`, más la IP LAN que se añada explícitamente), y (b) la suite sube de 76 a **95 pruebas en el arbol** (33 de bienestar + 62 de gestión documental); el informe original de IT3 cito 90 al omitir `ApiConfigTest` en el inventario. El detalle histórico está en [INTEGRACION_API_IT3.md](INTEGRACION_API_IT3.md) y el backend vigente en [BACKEND_FASTAPI_POSTGRES.md](BACKEND_FASTAPI_POSTGRES.md). Con el cierre de hardening (19 de noviembre de 2026) la suite JVM fue de **105 pruebas** (33 + 72) y se añadieron 9 instrumentadas; hoy es de 104; ver la sección 12.
 
 > Pendiente: regenerar `informe_arquitectura.html` y `INFORME_ARQUITECTURA.pdf` para reflejar IT3 y el hardening (no se regeneraron en estas entregas).
 
@@ -309,11 +310,11 @@ Cierre documentado de los cuatro frentes del PRD `045a2de8-e11f-4286-930f-ed5827
 
 | Frente | Resultado | Commit |
 |---|---|---|
-| a) `BASE_URL` corregida a `http://10.0.2.2:8000/` + test de regresión | `ApiConfigTest` (5 pruebas) blinda la URL, el endpoint y el rechazo de loopback. | `d648c7e` |
-| a2) Integración IT3 (Retrofit/Gson/StateFlow) | Cadena Compose → ViewModel → Repository → Retrofit → API simulada, 14 pruebas de red. | `d648c7e` |
+| a) `BASE_URL` corregida a `http://10.0.2.2:8000/` + test de regresión | `ApiConfigTest` blinda las invariantes de la URL, el endpoint y el rechazo de loopback (5 pruebas en su momento; 4 hoy). | `d648c7e` |
+| a2) Integración IT3 (Retrofit/Gson/StateFlow) | Cadena Compose → ViewModel → Repository → Retrofit → API simulada en IT3; hoy al backend FastAPI real. 14 pruebas de red. | `d648c7e` |
 | b) Siembra Room transaccional y arranque tolerante a fallos | `Sembrador` con `withTransaction`, convergente por clave estable e ids reales; `LemacApplication` con `CoroutineExceptionHandler`, `runCatching` y `ultimoErrorSiembra`. | `8832145` |
 | c) Login robusto con auditoría best-effort | `CancellationException` propagada (M1), `_actual` asignado tras auditar LOGIN y limpiado en `finally` (m10), mensaje de error de acceso a datos. | `8832145` |
-| d) Tests unitarios e instrumentados | 105 JVM (0 fallos) + 9 instrumentadas compiladas (8 Room + 1 smoke), sin ejecutar por falta de `adb`. | `8832145` |
+| d) Tests unitarios e instrumentados | 105 JVM en el cierre (0 fallos), 104 hoy + 9 instrumentadas compiladas (8 Room + 1 smoke), sin ejecutar por falta de `adb`. | `8832145` |
 
 Hallazgos de revisión resueltos: **M1** (propagar cancelación en login/auditoría), **M2** (siembra convergente por clave estable con ids reales), **m10** (sesión consistente ante cancelación de auditoría) y el ajuste post-review (re-lanzar cancelación en el seed; AndroidX test alineado a 1.6.1). Review final: **APROBADO CON OBSERVACIONES** (observaciones resueltas).
 
@@ -323,6 +324,6 @@ Trazabilidad Lemoria: proyecto `136316a2-36dd-43b5-aa80-05b9e97d3f22`, PRD `045a
 
 Se eliminaron los seis archivos de dominio documental sin uso `Entidades.kt`, `Enums.kt`, `FlujoModificacion.kt`, `Permisos.kt`, `Reportes.kt` y `Validadores.kt` de `app/src/main/java/com/example/limpio_moviles/model/`. Eran copias del checkpoint `769e20d` que, una vez conservado `com.example.gestiondocumental` como paquete de la integración, no tenían referencias y confundían al leer el árbol de paquetes. La fuente de verdad, `com.example.gestiondocumental/model`, permanece intacta.
 
-Verificación: build correcto y **105 pruebas JVM en verde**; el `git status` previo a esta actualización documental reflejaba únicamente esas seis bajas (a la espera de commit). Con esto se cierra el punto 1 de la deuda técnica de la sección 7; los puntos 2 a 6 siguen vigentes.
+Verificación: build correcto y **105 pruebas JVM en verde en aquel momento** (104 en el estado vigente); el `git status` previo a esta actualización documental reflejaba únicamente esas seis bajas. Con esto se cierra el punto 1 de la deuda técnica de la sección 7; los puntos 2 a 6 siguen vigentes.
 
 Trazabilidad Lemoria: proyecto `136316a2-36dd-43b5-aa80-05b9e97d3f22`, PRD `ed7a51cd-d10c-4d80-9779-5a35ba479c29`, task `41618648-6cab-4336-82c4-0426b829b6b5`, conversación `691596d4-5eaf-4621-a021-dccd3a9907af`.
