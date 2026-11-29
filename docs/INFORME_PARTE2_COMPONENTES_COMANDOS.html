@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Informe de traspaso &mdash; Parte 2: Componentes y comandos</title>
+<style>
+  @page { size: A4; margin: 17mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "DejaVu Sans", "Segoe UI", Arial, sans-serif;
+    font-size: 10.2pt; line-height: 1.52; color: #1e293b; margin: 0;
+  }
+  h1, h2, h3, h4 { color: #1e1b4b; line-height: 1.2; }
+  h1 {
+    font-size: 21pt; margin: 0 0 8pt; padding-bottom: 6pt;
+    border-bottom: 3px solid #4f46e5; page-break-before: always;
+  }
+  h1.nobreak { page-break-before: auto; }
+  h2 { font-size: 14pt; margin: 18pt 0 7pt; padding-bottom: 3pt; border-bottom: 1px solid #c7d2fe; }
+  h3 { font-size: 11.6pt; margin: 13pt 0 5pt; color: #312e81; }
+  h4 { font-size: 10.4pt; margin: 10pt 0 4pt; color: #4338ca; }
+  p { margin: 0 0 6pt; text-align: justify; }
+  ul, ol { margin: 0 0 7pt 0; padding-left: 17pt; }
+  li { margin-bottom: 3pt; }
+  code, .cmd {
+    font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: 8.6pt;
+    background: #eef2ff; color: #3730a3; padding: 1px 4px; border-radius: 3px;
+    word-break: break-word;
+  }
+  code.path, td.ruta code { word-break: break-all; font-size: 8.2pt; display: inline-block; }
+  pre {
+    font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: 8.2pt; line-height: 1.45;
+    background: #0f172a; color: #e2e8f0; padding: 9pt 11pt; border-radius: 6px;
+    white-space: pre-wrap; word-break: break-word; margin: 6pt 0 9pt;
+    page-break-inside: avoid; border-left: 3px solid #6366f1;
+  }
+  pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 8.8pt; page-break-inside: avoid; }
+  th { background: #eef2ff; color: #312e81; text-align: left; padding: 5pt 6pt; border: 1px solid #c7d2fe; }
+  td { padding: 4.5pt 6pt; border: 1px solid #dbeafe; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  .callout { padding: 8pt 10pt; border-radius: 6px; margin: 8pt 0 10pt; page-break-inside: avoid; font-size: 9.3pt; }
+  .info { background: #eff6ff; border-left: 4px solid #3b82f6; }
+  .tip { background: #f0fdf4; border-left: 4px solid #22c55e; }
+  .warn { background: #fffbeb; border-left: 4px solid #f59e0b; }
+  .danger { background: #fef2f2; border-left: 4px solid #ef4444; }
+  .callout b { display: block; margin-bottom: 2pt; }
+  .cover {
+    height: 262mm; display: flex; flex-direction: column; justify-content: space-between;
+    background: linear-gradient(150deg, #1e1b4b 0%, #312e81 58%, #4338ca 100%);
+    color: white; padding: 22mm 16mm; border-radius: 8px; page-break-after: always;
+  }
+  .cover .kicker { font-size: 9.5pt; letter-spacing: 2.5px; text-transform: uppercase; color: #c7d2fe; }
+  .cover h1 { border: none; color: white; font-size: 30pt; margin: 8pt 0 4pt; padding: 0; page-break-before: auto; }
+  .cover .sub { font-size: 14pt; color: #e0e7ff; margin: 0 0 18pt; font-weight: 300; }
+  .cover .desc { font-size: 10.5pt; color: #c7d2fe; max-width: 148mm; line-height: 1.6; }
+  .cover .regla { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.4); border-radius: 6px; padding: 9pt 11pt; margin: 12pt 0; font-size: 10pt; color: white; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6pt; margin-top: 16pt; }
+  .chip { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); padding: 4pt 9pt; border-radius: 20pt; font-size: 8.4pt; }
+  .cover .meta { font-size: 9pt; color: #c7d2fe; border-top: 1px solid rgba(255,255,255,.3); padding-top: 9pt; }
+  .cover .meta b { color: white; }
+  .toc { page-break-after: always; }
+  .toc h1 { page-break-before: auto; }
+  .toc ol { list-style: none; padding-left: 0; font-size: 9.6pt; }
+  .toc > ol > li { margin: 5pt 0; font-weight: 600; color: #312e81; }
+  .toc ol ol { padding-left: 16pt; font-weight: 400; color: #475569; font-size: 9pt; margin-top: 2pt; }
+  .toc ol ol li { margin: 1.5pt 0; }
+  .tag { display: inline-block; background: #e0e7ff; color: #3730a3; font-size: 7.6pt; padding: 1px 5px; border-radius: 8px; margin-right: 3px; }
+  .muted { color: #64748b; font-size: 9pt; }
+  .indirecta { color: #b45309; font-size: 8.2pt; }
+  .footer-note { margin-top: 14pt; padding-top: 7pt; border-top: 1px solid #e2e8f0; color: #475569; font-size: 8.4pt; }
+  .avoid { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ============================ 1. PORTADA ============================ -->
+<section class="cover">
+  <div>
+    <div class="kicker">Informe de traspaso &middot; Serie de 3 partes &middot; Parte 2</div>
+    <h1>Informe de traspaso &mdash;<br>Parte 2: Componentes y comandos</h1>
+    <p class="sub">Lemac DataLab + Gesti&oacute;n Documental &mdash; audiencia principiante</p>
+    <div class="regla">
+      <b>Para cada componente: ruta real, qu&eacute; hace y comando correspondiente para compilar/probar/verificarlo.</b>
+    </div>
+    <p class="desc">
+      Esta entrega responde a la necesidad concreta del traspaso: <b>la arquitectura y lo que hace cada uno con su comando correspondiente</b>.
+      No se inventa ning&uacute;n comando: todas las &oacute;rdenes mostradas aparecen en <code style="background:rgba(255,255,255,.16);color:white">README.md</code>,
+      <code style="background:rgba(255,255,255,.16);color:white">docs/</code>, archivos Gradle o en la documentaci&oacute;n del backend. Cuando una pieza no tiene
+      una orden propia, se indica el comando de su capa y se marca como <b>verificaci&oacute;n indirecta</b>.
+    </p>
+    <div class="chips">
+      <span class="chip">Parte 1: arquitectura</span>
+      <span class="chip">Parte 2: componentes y comandos</span>
+      <span class="chip">Parte 3: gu&iacute;a de estudio</span>
+      <span class="chip">101 filas de componentes</span>
+      <span class="chip">104 pruebas JVM (33 + 71)</span>
+      <span class="chip">Backend FastAPI + PostgreSQL</span>
+    </div>
+  </div>
+  <div class="meta">
+    <b>Nota de serie:</b> la <b>Parte 1</b> explica la arquitectura (capas, m&oacute;dulos y decisiones);
+    esta <b>Parte 2</b> inventar&iacute;a pieza por pieza con su comando; la <b>Parte 3</b> es la gu&iacute;a de estudio.
+    <br>Ra&iacute;z del proyecto: <code style="background:rgba(255,255,255,.16);color:white">/home/simon/AndroidStudioProjects/limpio_model</code>.
+    Las rutas de las tablas son relativas a esa ra&iacute;z.
+  </div>
+</section>
+
+<!-- ============================ 2. CÓMO USAR ============================ -->
+<h1>2. C&oacute;mo usar esta tabla</h1>
+
+<p>
+  Un <b>componente</b> es una pieza del programa: una pantalla, un ViewModel, una base de datos local, una clase de seguridad del servidor, etc.
+  En las tablas de la secci&oacute;n 4, cada fila responde a las mismas cuatro preguntas:
+</p>
+<ul>
+  <li><b>Componente:</b> nombre de la pieza (a veces varias piezas viven en un mismo archivo y por eso comparten ruta).</li>
+  <li><b>Ruta exacta:</b> la ruta real del archivo, medida desde la ra&iacute;z del proyecto. Est&aacute; escrita con letra peque&ntilde;a y salto forzado de palabra para que no se corte al imprimir.</li>
+  <li><b>Qu&eacute; hace:</b> una o dos frases en lenguaje sencillo: para qu&eacute; sirve y con qu&eacute; otras piezas se comunica.</li>
+  <li><b>Comando correspondiente:</b> la orden literal para compilarla, probarla o verificarla. Se escribe tal cual; <b>no se han a&ntilde;adido comandos nuevos</b>.</li>
+</ul>
+
+<div class="callout info">
+  <b>Qu&eacute; significa &laquo;verificaci&oacute;n indirecta&raquo;</b>
+  Muchas piezas (por ejemplo una pantalla Compose o un organizador de recordatorios) no tienen un comando propio. Para &eacute;stas se indica el comando de su <b>capa</b> &mdash;normalmente
+  <code>./gradlew :app:compileDebugKotlin</code> o <code>./gradlew :app:assembleDebug</code>&mdash; y se dice expl&iacute;citamente que la comprobaci&oacute;n es indirecta: el &eacute;xito de la compilaci&oacute;n o de la suite de pruebas da seguridad sobre esa pieza, sin ejecutarla de forma aislada.
+</div>
+
+<h3>Leyenda de prefijos de comando</h3>
+<table>
+  <thead><tr><th>Prefijo</th><th>Qu&eacute; es, en palabras sencillas</th><th>Ejemplo literal</th><th>D&oacute;nde se ejecuta</th></tr></thead>
+  <tbody>
+    <tr><td><span class="tag">Gradle</span> <code>./gradlew</code></td><td>El chaparrote que compila Kotlin, corre pruebas JVM y fabrica el APK. El archivo <code>gradlew</code> est&aacute; en la ra&iacute;z.</td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>Ra&iacute;z del proyecto (en Windows, <code>gradlew.bat</code>).</td></tr>
+    <tr><td><span class="tag">ADB</span> <code>adb</code></td><td>El puente entre el PC y el tel&eacute;fono o emulador: instala la app, abre pantallas y redirige puertos.</td><td><code>adb devices</code></td><td>Terminal con el SDK de Android; requiere dispositivo/emulador.</td></tr>
+    <tr><td><span class="tag">curl</span> <code>curl</code></td><td>Hace una petición HTTP desde la terminal, como si fuera un navegador muy simple.</td><td><code>curl http://localhost:8000/health</code></td><td>Cualquier terminal, con el backend ya levantado.</td></tr>
+    <tr><td><span class="tag">pytest</span> <code>python -m pytest -q</code></td><td>Ejecuta las pruebas autom&aacute;ticas del backend Python (4 pruebas de humo).</td><td><code>python -m pytest -q</code></td><td>Dentro de <code>backend/</code>, con el entorno virtual activo.</td></tr>
+    <tr><td><span class="tag">Lemoria</span> <code>lemoria</code></td><td>La CLI que registra decisiones, flujos SDD, conversaciones y sincroniza la b&oacute;veda de notas del proyecto.</td><td><code>lemoria vault sync 136316a2-36dd-43b5-aa80-05b9e97d3f22</code></td><td>Terminal con Lemoria instalado; no es un comando de compilaci&oacute;n.</td></tr>
+  </tbody>
+</table>
+
+<p class="muted">
+  Adem&aacute;s de esos cinco prefijos, en el cat&aacute;logo aparecen &oacute;rdenes de apoyo del backend (<code>python3</code>, <code>pip</code>, <code>docker compose</code>, <code>psql</code>, <code>uvicorn</code>, <code>cp</code>) y la herramienta del SDK <code>apksigner</code>. Todas est&aacute;n documentadas en <code>README.md</code>, <code>docs/</code> o en los scripts del proyecto.
+</p>
+
+<div class="callout warn">
+  <b>Dos precauciones antes de copiar y pegar</b>
+  (1) Los comandos Gradle se lanzan desde la ra&iacute;z; los del backend, despu&eacute;s de <code>cd backend</code>.
+  (2) Las nueve pruebas instrumentadas solo est&aacute;n <b>compiladas</b>: <code>./gradlew :app:assembleDebugAndroidTest --console=plain --no-daemon</code> termin&oacute; con &eacute;xito, pero <code>./gradlew :app:connectedDebugAndroidTest --console=plain --no-daemon</code> no se ejecut&oacute; en este entorno porque no hay <code>adb</code> ni dispositivo conectado.
+</div>
+
+<!-- ============================ 3. ÍNDICE ============================ -->
+<section class="toc">
+  <h1>3. &Iacute;ndice</h1>
+  <ol>
+    <li>Portada y alcance de la Parte 2</li>
+    <li>C&oacute;mo usar esta tabla (leyenda de comandos)</li>
+    <li>&Iacute;ndice</li>
+    <li>Inventario de componentes con su comando
+      <ol>
+        <li>4.1 N&uacute;cleo y navegaci&oacute;n (5 componentes)</li>
+        <li>4.2 M&oacute;dulo Bienestar &mdash; Lemac DataLab (36 componentes)</li>
+        <li>4.3 M&oacute;dulo Gesti&oacute;n Documental RR.HH. (42 componentes)</li>
+        <li>4.4 Backend FastAPI + PostgreSQL (18 archivos)</li>
+        <li>4.5 Endpoints REST (8 rutas): M&eacute;todo | Ruta | Qu&eacute; hace | Comando curl | Auth</li>
+        <li>4.6 Pruebas por componente (19 archivos de prueba)</li>
+        <li>4.7 Rutas completas de la capa remota (para copiar/pegar)</li>
+      </ol>
+    </li>
+    <li>Cat&aacute;logo de comandos (Gradle / ADB / Backend / curl / Git-Lemoria)</li>
+    <li>Cierre y trazabilidad (IDs del contexto y fuentes)</li>
+  </ol>
+  <p class="muted">Convenci&oacute;n: la etiqueta <span class="indirecta">verificaci&oacute;n indirecta</span> se usa cuando el componente no tiene una orden de prueba propia. El comando mostrado es siempre uno de los documentados en el repositorio.</p>
+</section>
+
+<!-- ============================ 4.1 ============================ -->
+<h1>4.1 N&uacute;cleo y navegaci&oacute;n</h1>
+<p>
+  Son las cinco piezas que arrancan la aplicaci&oacute;n y deciden qu&eacute; se muestra. Hay un <b>solo APK</b> que contiene el portal y los dos m&oacute;dulos;
+  por eso todas comparten los mismos comandos de compilaci&oacute;n. El punto de entrada es <code>MainActivity</code>, que aplica el tema com&uacute;n y entrega el control al grafo ra&iacute;z <code>UnifiedApp</code>.
+</p>
+<table>
+  <thead><tr><th style="width:16%">Componente</th><th style="width:30%">Ruta exacta</th><th style="width:34%">Qu&eacute; hace</th><th style="width:20%">Comando correspondiente</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><b>LemacApplication</b></td>
+      <td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/LemacApplication.kt</code></td>
+      <td>Contenedor manual de dependencias: crea las dos bases Room y expone los repositorios de bienestar y de gesti&oacute;n. Al arrancar crea los dos canales de notificaci&oacute;n y siembra los datos demo en segundo plano; si algo falla, lo guarda en <code>ultimoErrorSiembra</code> y no cierra la app.</td>
+      <td><code>./gradlew :app:assembleDebugAndroidTest --console=plain --no-daemon</code><br><span class="indirecta">Verificaci&oacute;n indirecta: compila la prueba instrumentada de siembra; no se ejecuta sin dispositivo.</span></td>
+    </tr>
+    <tr>
+      <td><b>MainActivity</b></td>
+      <td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/MainActivity.kt</code></td>
+      <td>&Uacute;nica actividad del proyecto (del tipo <code>ComponentActivity</code>). En <code>setContent</code> aplica <code>LemacTheme</code> y muestra <code>UnifiedApp()</code>, es decir, el portal completo.</td>
+      <td><code>./gradlew :app:installDebug</code><br><span class="indirecta">Verificaci&oacute;n indirecta: instala el APK; el arranque se observa en el dispositivo.</span></td>
+    </tr>
+    <tr>
+      <td><b>UnifiedApp (grafo ra&iacute;z)</b></td>
+      <td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/navigation/UnifiedApp.kt</code></td>
+      <td>NavHost principal con tres rutas: <code>portal</code>, <code>bienestar</code> y <code>gestion</code>. Arranca en el portal y, seg&uacute;n la opci&oacute;n elegida, monta el grafo de bienestar o el de gesti&oacute;n (este &uacute;ltimo con su propio <code>GestionTheme</code>).</td>
+      <td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta por compilaci&oacute;n de la capa de navegaci&oacute;n.</span></td>
+    </tr>
+    <tr>
+      <td><b>AppNavigation (bienestar)</b></td>
+      <td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/navigation/AppNavigation.kt</code></td>
+      <td>Grafo del m&oacute;dulo bienestar: <code>onboarding</code>, <code>home</code>, <code>historial</code>, <code>resumen</code>, <code>ajustes</code> y <code>registro/{ambito}?id={id}</code>. La pantalla inicial depende de si ya existe el alias del perfil.</td>
+      <td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta por compilaci&oacute;n de la capa de navegaci&oacute;n.</span></td>
+    </tr>
+    <tr>
+      <td><b>AppNavigation (gesti&oacute;n) / GestionApp</b></td>
+      <td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/navigation/AppNavigation.kt</code></td>
+      <td>Grafo del m&oacute;dulo de gesti&oacute;n: <code>splash</code>, <code>login</code>, <code>home</code>, <code>documentos</code>, <code>documentos_api</code>, <code>detalle</code>, <code>bandeja</code>, <code>auditoria</code>, <code>usuarios</code> y <code>reportes</code>. Las f&aacute;bricas de ViewModels est&aacute;n en <code>viewmodel/Fabrica.kt</code>.</td>
+      <td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta por compilaci&oacute;n de la capa de navegaci&oacute;n.</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ============================ 4.2 ============================ -->
+<h1>4.2 M&oacute;dulo Bienestar (Lemac DataLab)</h1>
+<p>
+  Este m&oacute;dulo guarda registros de h&aacute;bitos en una base Room local, permite sincronizar con una API simulada y-exporta CSV.
+  Su arquitectura es <b>MVVM + Repository</b>: la pantalla habla con el ViewModel, el ViewModel con los repositorios y &eacute;stos con Room, SharedPreferences o la API ficticia.
+</p>
+
+<h2>4.2.1 ViewModel y repositorios</h2>
+<table>
+  <thead><tr><th style="width:16%">Componente</th><th style="width:30%">Ruta exacta</th><th style="width:34%">Qu&eacute; hace</th><th style="width:20%">Comando correspondiente</th></tr></thead>
+  <tbody>
+    <tr><td><b>RegistroViewModel</b><br><span class="muted">(+ RegistroViewModelFactory)</span></td>
+      <td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/viewmodel/RegistroViewModel.kt</code></td>
+      <td>Guarda el estado del formulario y del perfil. Ordena guardar, borrar, sincronizar, cargar datos demo y exportar CSV; usa el validador, la calculadora, los repositorios, el almacenamiento de fotos, WorkManager y el escritor SAF.</td>
+      <td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code><br><span class="muted">Suite con <code>RegistroViewModelTest</code>.</span></td></tr>
+    <tr><td><b>RegistroRepository</b></td>
+      <td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/data/repository/RegistroRepository.kt</code></td>
+      <td>Expone los registros como un <code>Flow</code> que sale del DAO y los mezcla con la <code>FakeLemacApi</code>. Tambi&eacute;n siembra cuatro registros de ejemplo cuando la base est&aacute; vac&iacute;a.</td>
+      <td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code><br><span class="muted">Suite con <code>RegistroRepositoryTest</code>.</span></td></tr>
+    <tr><td><b>PerfilRepository</b> (interfaz)</td>
+      <td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/data/repository/PerfilRepository.kt</code></td>
+      <td>Contrato para leer y escribir el alias, la ruta de la foto y el recordatorio del perfil. Es una interfaz para que el ViewModel no dependa de Android.</td>
+      <td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa repositorio.</span></td></tr>
+    <tr><td><b>PerfilRepositorySharedPreferences</b></td>
+      <td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/data/repository/PerfilRepositorySharedPreferences.kt</code></td>
+      <td>Implementaci&oacute;n real del perfil usando SharedPreferences con el nombre <code>perfil_lemac</code>. Ah&iacute; quedan el alias, la foto y el interruptor de recordatorio entre arranques.</td>
+      <td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa repositorio.</span></td></tr>
+  </tbody>
+</table>
+
+<h2>4.2.2 Datos remotos y locales</h2>
+<table>
+  <thead><tr><th style="width:16%">Componente</th><th style="width:30%">Ruta exacta</th><th style="width:34%">Qu&eacute; hace</th><th style="width:20%">Comando correspondiente</th></tr></thead>
+  <tbody>
+    <tr><td><b>LemacApi / FakeLemacApi</b></td>
+      <td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/data/remote/LemacApi.kt</code></td>
+      <td>Interfaz de la API simulada y su implementaci&oacute;n falsa: espera 700 ms para imitar la red y devuelve <code>Result.success</code>. No llama a ning&uacute;n servidor real.</td>
+      <td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa de datos.</span></td></tr>
+    <tr><td><b>RegistroEntity</b></td>
+      <td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/data/local/RegistroEntity.kt</code></td>
+      <td>Define la tabla Room de cada registro: &aacute;mbito, tipo, intensidad, contexto, estrategia, nota, objetivo, fecha y estado de sincronizaci&oacute;n.</td>
+      <td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta: el esquema se comprueba al compilar Room.</span></td></tr>
+    <tr><td><b>RegistroDao</b></td>
+      <td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/data/local/RegistroDao.kt</code></td>
+      <td>Operaciones de la tabla (insertar, actualizar, borrar, consultar). Sus consultas devuelven <code>Flow</code> para que la interfaz se actualice sola cuando cambian los datos.</td>
+      <td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa local.</span></td></tr>
+    <tr><td><b>LemacDatabase</b></td>
+      <td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/data/local/LemacDatabase.kt</code></td>
+      <td>Base Room del m&oacute;dulo (<code>lemac_datalab.db</code>, versi&oacute;n 1). Usa <code>fallbackToDestructiveMigration</code>: si cambia el esquema, descarta la base antigua en lugar de migrarla.</td>
+      <td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa local.</span></td></tr>
+    <tr><td><b>RegistroCsvExporter</b></td>
+      <td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/data/local/RegistroCsvExporter.kt</code></td>
+      <td>Convierte los registros a CSV con BOM UTF-8, saltos CRLF, comillas seg&uacute;n RFC-4180 y neutralizaci&oacute;n de f&oacute;rmulas para que Excel/Sheets no ejecuten texto como f&oacute;rmula.</td>
+      <td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code><br><span class="muted">Suite con <code>RegistroCsvExporterTest</code>.</span></td></tr>
+  </tbody>
+</table>
+
+<h2>4.2.3 Modelo (l&oacute;gica pura)</h2>
+<table>
+  <thead><tr><th style="width:16%">Componente</th><th style="width:30%">Ruta exacta</th><th style="width:34%">Qu&eacute; hace</th><th style="width:20%">Comando correspondiente</th></tr></thead>
+  <tbody>
+    <tr><td><b>Ambito</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/model/Ambito.kt</code></td><td>Enum con los cuatro &aacute;mbitos reales del bienestar: <code>NEURODESARROLLO</code> (Neurodesarrollo), <code>DBT</code> (Habilidades DBT), <code>ANIMO</code> (Estado de &aacute;nimo) y <code>ADICCIONES</code> (Adicciones). Da nombre estable a cada categor&iacute;a.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa modelo.</span></td></tr>
+    <tr><td><b>Catalogos</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/model/Catalogos.kt</code></td><td>Listas de opciones reutilizables para los formularios (tipos, intensidades y textos de ayuda).</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa modelo.</span></td></tr>
+    <tr><td><b>RegistroUiState</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/model/RegistroUiState.kt</code></td><td>Foto del estado del formulario: campos, cargando, mensaje y resultado del guardado. Permite que la pantalla se dibuje siempre con datos coherentes.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa modelo.</span></td></tr>
+    <tr><td><b>PerfilUiState</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/model/PerfilUiState.kt</code></td><td>Estado del perfil: alias, ruta de la foto y si el recordatorio est&aacute; activo.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa modelo.</span></td></tr>
+    <tr><td><b>RegistroValidator</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/model/RegistroValidator.kt</code></td><td>Comprueba que los campos obligatorios y los rangos sean v&aacute;lidos antes de guardar. Es l&oacute;gica pura, f&aacute;cil de probar sin Android.</td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code><br><span class="muted">Suite con <code>RegistroValidatorTest</code>.</span></td></tr>
+    <tr><td><b>ResumenAmbito</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/model/ResumenAmbito.kt</code></td><td>Representa el resultado agregado por &aacute;mbito (totales o promedios) que se muestra en la pantalla de resumen.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa modelo.</span></td></tr>
+    <tr><td><b>ResumenCalculator</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/model/ResumenCalculator.kt</code></td><td>Calcula los res&uacute;menes a partir de la lista de registros para las barras y gr&aacute;ficos del m&oacute;dulo.</td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code><br><span class="muted">Suite con <code>ResumenCalculatorTest</code>.</span></td></tr>
+  </tbody>
+</table>
+
+<h2>4.2.4 Pantallas (Compose)</h2>
+<table>
+  <thead><tr><th style="width:16%">Componente</th><th style="width:30%">Ruta exacta</th><th style="width:34%">Qu&eacute; hace</th><th style="width:20%">Comando correspondiente</th></tr></thead>
+  <tbody>
+    <tr><td><b>PortalScreen</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/ui/screens/PortalScreen.kt</code></td><td>Pantalla de entrada con dos botones grandes: entrar a Bienestar o a Gesti&oacute;n. Es la primera pantalla del grafo ra&iacute;z.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta; adem&aacute;s hay un smoke test instrumentado (<code>PortalSmokeTest</code>) solo compilado.</span></td></tr>
+    <tr><td><b>OnboardingScreen</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/ui/screens/OnboardingScreen.kt</code></td><td>Bienvenida: pide el alias para personalizar la app. Sin alias, el grafo de bienestar arranca aqu&iacute;.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>HomeScreen</b> (bienestar)</td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/ui/screens/HomeScreen.kt</code></td><td>Inicio del m&oacute;dulo: tarjetas de los &aacute;mbitos y accesos r&aacute;pidos para registrar, ver el historial o ir al resumen.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>RegistroScreen</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/ui/screens/RegistroScreen.kt</code></td><td>Formulario para crear o editar un registro elige &aacute;mbito, tipo, intensidad, nota y contexto; muestra errores del validador.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI; la l&oacute;gica s&iacute; se prueba en <code>RegistroViewModelTest</code>.</span></td></tr>
+    <tr><td><b>HistorialScreen</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/ui/screens/HistorialScreen.kt</code></td><td>Lista de registros guardados con opciones para editarlos o borrarlos.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>ResumenScreen</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/ui/screens/ResumenScreen.kt</code></td><td>Muestra las barras de resumen calculadas por &aacute;mbito y el bot&oacute;n de exportaci&oacute;n a CSV.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>AjustesScreen</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/ui/screens/AjustesScreen.kt</code></td><td>Configura perfil, foto y recordatorio diario; desde aqu&iacute; se activa o cancelan las tareas de WorkManager.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+  </tbody>
+</table>
+
+<h2>4.2.5 Componentes reutilizables de interfaz</h2>
+<table>
+  <thead><tr><th style="width:16%">Componente</th><th style="width:30%">Ruta exacta</th><th style="width:34%">Qu&eacute; hace</th><th style="width:20%">Comando correspondiente</th></tr></thead>
+  <tbody>
+    <tr><td><b>TarjetaAmbito</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/ui/components/TarjetaAmbito.kt</code></td><td>Tarjeta visual de un &aacute;mbito; al pulsarla abre el formulario de registro de ese &aacute;mbito.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>SelectorIntensidad</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/ui/components/SelectorIntensidad.kt</code></td><td>Control para elegir la intensidad del registro con valores predefinidos.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>ColoresAmbito</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/ui/components/ColoresAmbito.kt</code></td><td>Asigna un color a cada &aacute;mbito para que tarjetas y barras mantengan una identidad visual coherente.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>BarraResumen</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/ui/components/BarraResumen.kt</code></td><td>Dibuja una barra proporcional con el valor calculado para un &aacute;mbito.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>BotonExportarCsv</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/ui/components/BotonExportarCsv.kt</code></td><td>Bot&oacute;n que pide permiso de escritura SAF y entrega el CSV generado para que el usuario lo guarde donde quiera.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI; el CSV se prueba en <code>RegistroCsvExporterTest</code>.</span></td></tr>
+    <tr><td><b>SelectorFotoPerfil</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/ui/components/SelectorFotoPerfil.kt</code></td>
+      <td>Toma una foto con <code>TakePicture</code>, la comparte mediante <code>FileProvider</code> y corrige su orientaci&oacute;n leyendo los metadatos EXIF.</td>
+      <td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta: depende de c&aacute;mara/dispositivo.</span></td></tr>
+  </tbody>
+</table>
+
+<h2>4.2.6 Utilidades</h2>
+<table>
+  <thead><tr><th style="width:16%">Componente</th><th style="width:30%">Ruta exacta</th><th style="width:34%">Qu&eacute; hace</th><th style="width:20%">Comando correspondiente</th></tr></thead>
+  <tbody>
+    <tr><td><b>ExportadorArchivo</b> (+ implementaci&oacute;n Android)</td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/util/ExportadorArchivo.kt</code></td><td>Interfaz y escritor que usa SAF (Storage Access Framework) para crear el archivo CSV elegido por el usuario.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa util.</span></td></tr>
+    <tr><td><b>FotoPerfilStorage</b> (+ implementaci&oacute;n Android)</td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/util/FotoPerfilStorage.kt</code></td><td>Guarda y carga en almacenamiento interno la foto de perfil; devuelve la ruta que luego persiste SharedPreferences.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa util.</span></td></tr>
+    <tr><td><b>FotoStorage</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/util/FotoStorage.kt</code></td><td>Almacenamiento de im&aacute;genes usado por el flujo de fotos del m&oacute;dulo.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa util.</span></td></tr>
+    <tr><td><b>NotificacionHelper</b> (bienestar)</td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/util/NotificacionHelper.kt</code></td><td>Crea el canal de notificaciones <code>recordatorios_lemac</code> y muestra los avisos del recordatorio.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa util.</span></td></tr>
+    <tr><td><b>RecordatorioProgramador</b> (+ implementaci&oacute;n Android)</td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/util/RecordatorioProgramador.kt</code></td><td>Interfaz que programa o cancela el recordatorio; desacopla al ViewModel de WorkManager.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa util.</span></td></tr>
+    <tr><td><b>RecordatorioScheduler</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/util/RecordatorioScheduler.kt</code></td><td>Programa un trabajo &uacute;nico y peri&oacute;dico de WorkManager llamado <code>recordatorio_diario_lemac</code>, con retraso inicial hasta las 20:00; tambi&eacute;n puede cancelarlo.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa util.</span></td></tr>
+    <tr><td><b>RecordatorioWorker</b></td><td class="ruta"><code>app/src/main/java/com/example/limpio_moviles/util/RecordatorioWorker.kt</code></td><td>Trabajo que ejecuta WorkManager cada d&iacute;a y lanza la notificaci&oacute;n de bienestar.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa util.</span></td></tr>
+  </tbody>
+</table>
+
+<!-- ============================ 4.3 ============================ -->
+<h1>4.3 M&oacute;dulo Gesti&oacute;n Documental RR.HH.</h1>
+<p>
+  Este m&oacute;dulo trabaja con documentos, usuarios, permisos, versiones, solicitudes de modificaci&oacute;n, auditor&iacute;a y reportes.
+  Su base es Room (6 entidades) y, para la pantalla &laquo;Documentos en l&iacute;nea&raquo;, consume el backend FastAPI real mediante Retrofit.
+  La regla de oro del permiso es <b>denegar por defecto</b>: solo se concede acceso cuando una regla expl&iacute;cita lo permite.
+</p>
+
+<h2>4.3.1 ViewModel</h2>
+<table>
+  <thead><tr><th style="width:16%">Componente</th><th style="width:30%">Ruta exacta</th><th style="width:34%">Qu&eacute; hace</th><th style="width:20%">Comando correspondiente</th></tr></thead>
+  <tbody>
+    <tr><td><b>SesionViewModel</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/viewmodel/SesionViewModel.kt</code></td><td>Gestiona login y logout y expone el usuario actual. Es la puerta que decide qu&eacute; datos puede ver el resto del m&oacute;dulo.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta; la l&oacute;gica se prueba en <code>SesionRepositoryTest</code>.</span></td></tr>
+    <tr><td><b>DocumentosViewModel</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/viewmodel/DocumentosViewModel.kt</code></td><td>ViewModel &uacute;nico del flujo de documentos y aprobaciones (RF12). Observa <code>sesion.actual</code> y usa <code>flatMapLatest</code> para recalcular listas, solicitudes, pendientes y reportes al cambiar de usuario.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa ViewModel.</span></td></tr>
+    <tr><td><b>AuditoriaViewModel</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/viewmodel/AuditoriaViewModel.kt</code></td><td>Expone la bit&aacute;cora de acciones (login, cargas, aprobaciones, etc.) para la pantalla de auditor&iacute;a.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa ViewModel.</span></td></tr>
+    <tr><td><b>UsuariosViewModel</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/viewmodel/UsuariosViewModel.kt</code></td><td>Lista y administra usuarios seg&uacute;n el rol de la sesi&oacute;n; alimenta la pantalla <code>UsuariosScreen</code>.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa ViewModel.</span></td></tr>
+    <tr><td><b>DocumentosRemotosViewModel</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/viewmodel/DocumentosRemotosViewModel.kt</code></td><td>StateFlow con estados cargando/datos/error; convierte fallos de red en mensajes legibles y ofrece reintento. Es el ViewModel de &laquo;Documentos en l&iacute;nea&raquo;.</td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code><br><span class="muted">Suite con <code>DocumentosRemotosViewModelTest</code>.</span></td></tr>
+    <tr><td><b>Fabrica (SimpleFactory)</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/viewmodel/Fabrica.kt</code></td><td>F&aacute;brica sencilla que construye los ViewModels con sus repositorios, sin un framework de inyecci&oacute;n.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa ViewModel.</span></td></tr>
+  </tbody>
+</table>
+
+<h2>4.3.2 Repositorios</h2>
+<table>
+  <thead><tr><th style="width:16%">Componente</th><th style="width:30%">Ruta exacta</th><th style="width:34%">Qu&eacute; hace</th><th style="width:20%">Comando correspondiente</th></tr></thead>
+  <tbody>
+    <tr><td><b>SesionRepository</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/data/repository/Repositorios.kt</code></td><td>Resuelve el login (correo y clave demo <code>1234</code>) y el logout. Registra la auditor&iacute;a en modo <b>best-effort</b>: si la auditor&iacute;a falla, el login igualmente termina bien.</td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code><br><span class="muted">Suite con <code>SesionRepositoryTest</code>.</span></td></tr>
+    <tr><td><b>DocumentoRepository</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/data/repository/Repositorios.kt</code></td><td>Repositorio de documentos: aplica RBAC (denegar por defecto), usa transacciones Room y gestiona el flujo RF12 de solicitudes y versiones.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta; las reglas RBAC se prueban en <code>PermisosTest</code>.</span></td></tr>
+    <tr><td><b>UsuarioRepository</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/data/repository/Repositorios.kt</code></td><td>Acceso a los usuarios de demostraci&oacute;n. La clave inicial sembrada es <code>1234</code>, pensada solo para pr&aacute;cticas acad&eacute;micas.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa repositorio.</span></td></tr>
+    <tr><td><b>AuditoriaRepository</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/data/repository/Repositorios.kt</code></td><td>Escribe y lee la bit&aacute;cora de eventos; se usa desde login/logout y desde las operaciones de documentos.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa repositorio.</span></td></tr>
+    <tr><td><b>DocumentosRemotosRepository</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/data/repository/DocumentosRemotosRepository.kt</code></td><td>Traduce DTO a modelo de dominio, ordena por id y devuelve <code>Result</code>. Trabaja en <code>Dispatchers.IO</code> y vuelve a lanzar <code>CancellationException</code> para no ocultar cancelaciones.</td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code><br><span class="muted">Suite con <code>DocumentosRemotosRepositoryTest</code>.</span></td></tr>
+  </tbody>
+</table>
+
+<h2>4.3.3 Datos locales (Room)</h2>
+<table>
+  <thead><tr><th style="width:16%">Componente</th><th style="width:30%">Ruta exacta</th><th style="width:34%">Qu&eacute; hace</th><th style="width:20%">Comando correspondiente</th></tr></thead>
+  <tbody>
+    <tr><td><b>Entidades (6)</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/data/local/Entidades.kt</code></td><td>Define las seis tablas Room: dependencias, usuarios, documentos, versiones, solicitudes y auditor&iacute;a.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta: Room valida el esquema al compilar.</span></td></tr>
+    <tr><td><b>Daos (6)</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/data/local/Daos.kt</code></td><td>Seis DAO con las consultas de inserci&oacute;n, lectura, actualizaci&oacute;n y observaci&oacute;n (<code>Flow</code>) de cada tabla.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa local.</span></td></tr>
+    <tr><td><b>GestionDatabase</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/data/local/GestionDatabase.kt</code></td><td>Base Room del m&oacute;dulo, versi&oacute;n 2. La migraci&oacute;n <code>MIGRACION_1_2</code> a&ntilde;ade las columnas <code>archivoNombre</code> y <code>observacion</code>.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa local.</span></td></tr>
+    <tr><td><b>Mappers</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/data/local/Mappers.kt</code></td><td>Convierte entre entidades Room y modelos de dominio, para que la interfaz no trabaje con filas de base de datos.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa local.</span></td></tr>
+    <tr><td><b>Sembrador</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/data/local/Sembrador.kt</code></td><td>Siembra transaccional y convergente: 4 dependencias, 7 usuarios, 6 documentos, 7 versiones, 1 solicitud y 1 auditor&iacute;a <code>SEED</code>. Inserta solo lo que falta, as&iacute; que repetir el arranque no duplica datos.</td><td><code>./gradlew :app:assembleDebugAndroidTest --console=plain --no-daemon</code><br><span class="indirecta">Compila <code>SembradorInstrumentedTest</code> (8 pruebas); no ejecutado sin dispositivo.</span></td></tr>
+  </tbody>
+</table>
+
+<h2>4.3.4 Modelo y reglas de negocio</h2>
+<table>
+  <thead><tr><th style="width:16%">Componente</th><th style="width:30%">Ruta exacta</th><th style="width:34%">Qu&eacute; hace</th><th style="width:20%">Comando correspondiente</th></tr></thead>
+  <tbody>
+    <tr><td><b>Entidades de dominio</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/model/Entidades.kt</code></td><td>Modelos limpios de negocio (documento, usuario, solicitud, versi&oacute;n, etc.) separados de Room y de la red.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa modelo.</span></td></tr>
+    <tr><td><b>Enums (Rol, 7 roles)</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/model/Enums.kt</code></td><td>Categor&iacute;as, estados y los siete roles del dominio (funcionario, jefatura, administrativo, RR.HH., admin de sistema, TI y supervisor).</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa modelo.</span></td></tr>
+    <tr><td><b>Permisos</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/model/Permisos.kt</code></td><td>Matriz RBAC: decide qui&eacute;n puede ver, cargar, modificar, resolver y auditar, combinando rol, dependencia, categoria y propiedad. Deniega por defecto.</td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code><br><span class="muted">Suite con <code>PermisosTest</code> y <code>PermisosCargaTest</code>.</span></td></tr>
+    <tr><td><b>FlujoModificacion</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/model/FlujoModificacion.kt</code></td><td>Regla RF12: qu&eacute; tipos de documentos requieren aprobaci&oacute;n, c&oacute;mo se incrementa la versi&oacute;n y qu&eacute; pasa al aprobar o rechazar.</td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code><br><span class="muted">Suite con <code>FlujoModificacionTest</code>.</span></td></tr>
+    <tr><td><b>Reportes</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/model/Reportes.kt</code></td><td>Calcula vencimientos, d&iacute;as restantes e indicadores agregados para la pantalla de reportes.</td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code><br><span class="muted">Suite con <code>ReportesTest</code>.</span></td></tr>
+    <tr><td><b>Validadores</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/model/Validadores.kt</code></td><td>Comprueba correo, RUT y campos de usuario antes de guardar o dar de alta.</td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code><br><span class="muted">Suite con <code>ValidadoresTest</code>.</span></td></tr>
+    <tr><td><b>DocumentosRemotosUiState</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/model/DocumentosRemotosUiState.kt</code></td><td>Estados de la pantalla de documentos en l&iacute;nea: cargando, datos o error con mensaje.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa modelo.</span></td></tr>
+  </tbody>
+</table>
+
+<h2>4.3.5 Conexi&oacute;n con la API (remote)</h2>
+<table>
+  <thead><tr><th style="width:16%">Componente</th><th style="width:30%">Ruta exacta</th><th style="width:34%">Qu&eacute; hace</th><th style="width:20%">Comando correspondiente</th></tr></thead>
+  <tbody>
+    <tr><td><b>ApiConfig</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/data/remote/ApiConfig.kt</code></td><td>Expone <code>BASE_URL = BuildConfig.API_BASE_URL</code> (por defecto <code>http://10.0.2.2:8000/</code>) y <code>ENDPOINT_DOCUMENTOS = "documentos"</code>. La URL se toma de <code>api.base.url</code> en <code>local.properties</code>.</td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code><br><span class="muted">Suite con <code>ApiConfigTest</code> (4 pruebas).</span></td></tr>
+    <tr><td><b>DocumentosApiService</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/data/remote/DocumentosApiService.kt</code></td><td>Interfaz Retrofit con la anotaci&oacute;n <code>@GET</code> que pide la ruta <code>documentos</code> al backend.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa remota.</span></td></tr>
+    <tr><td><b>DocumentoDto</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/data/remote/DocumentoDto.kt</code></td><td>DTO que Gson convierte desde JSON y que valida los campos antes de pasarlos al dominio con <code>aModelo()</code> (categor&iacute;as, estados, id y t&iacute;tulo).</td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code><br><span class="muted">Suite con <code>DocumentoDtoTest</code>.</span></td></tr>
+    <tr><td><b>RedDocumentos</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/data/remote/RedDocumentos.kt</code></td><td>Cliente Retrofit + Gson + OkHttp con timeouts de 10 segundos; construye la instancia &uacute;nica usada por el repositorio remoto.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa remota; la API se comprueba con <code>curl http://localhost:8000/documentos</code>.</span></td></tr>
+  </tbody>
+</table>
+
+<h2>4.3.6 Pantallas (Compose)</h2>
+<table>
+  <thead><tr><th style="width:16%">Componente</th><th style="width:30%">Ruta exacta</th><th style="width:34%">Qu&eacute; hace</th><th style="width:20%">Comando correspondiente</th></tr></thead>
+  <tbody>
+    <tr><td><b>SplashScreen</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/ui/screens/SplashScreen.kt</code></td><td>Portada breve de arranque del m&oacute;dulo; espera a que se preparen repositorios y datos demo.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>LoginScreen</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/ui/screens/LoginScreen.kt</code></td><td>Formulario de acceso con los usuarios demo. Env&iacute;a correo y clave al <code>SesionViewModel</code> y muestra el error si falla.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>HomeScreen</b> (gesti&oacute;n)</td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/ui/screens/HomeScreen.kt</code></td><td>Men&uacute; principal del m&oacute;dulo con accesos a documentos, documentos en l&iacute;nea, bandeja, auditor&iacute;a, usuarios y reportes.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>DocumentosScreen</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/ui/screens/DocumentosScreen.kt</code></td><td>Lista de documentos seg&uacute;n el rol y permite cargar archivos usando SAF (el usuario elige el archivo desde su dispositivo).</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>DetalleDocumentoScreen</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/ui/screens/DetalleDocumentoScreen.kt</code></td><td>Muestra un documento, sus versiones y el historial de cambios; abre el flujo RF12 para pedir una modificaci&oacute;n.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>BandejaAprobacionScreen</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/ui/screens/BandejaAprobacionScreen.kt</code></td><td>Bandeja donde RR.HH. o jefatura aprueban o rechazan solicitudes pendientes.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>AuditoriaScreen</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/ui/screens/AuditoriaScreen.kt</code></td><td>Tabla legible de la bit&aacute;cora de acciones del m&oacute;dulo.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>UsuariosScreen</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/ui/screens/UsuariosScreen.kt</code></td><td>Listado y administraci&oacute;n de usuarios para los roles autorizados.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>ReportesScreen</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/ui/screens/ReportesScreen.kt</code></td><td>Pantalla con indicadores y documentos por vencer calculados en <code>Reportes.kt</code>.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>DocumentosRemotosScreen</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/ui/screens/DocumentosRemotosScreen.kt</code></td><td>Pantalla &laquo;Documentos en l&iacute;nea&raquo;: consume la API FastAPI, muestra cargando/datos/error y permite reintentar.</td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code><br><span class="indirecta">Verificaci&oacute;n indirecta del ViewModel; adem&aacute;s <code>curl http://localhost:8000/documentos</code> comprueba la API.</span></td></tr>
+  </tbody>
+</table>
+
+<h2>4.3.7 Componentes y utilidades</h2>
+<table>
+  <thead><tr><th style="width:16%">Componente</th><th style="width:30%">Ruta exacta</th><th style="width:34%">Qu&eacute; hace</th><th style="width:20%">Comando correspondiente</th></tr></thead>
+  <tbody>
+    <tr><td><b>Componentes.kt</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/ui/components/Componentes.kt</code></td><td>Piezas visuales compartidas por las pantallas de gesti&oacute;n (encabezados, tarjetas y elementos de lista).</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>TarjetaSolicitud</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/ui/components/TarjetaSolicitud.kt</code></td><td>Tarjeta de una solicitud de modificaci&oacute;n con sus botones de aprobaci&oacute;n o rechazo.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa UI.</span></td></tr>
+    <tr><td><b>Archivos.kt</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/util/Archivos.kt</code></td><td>Utilidades de archivos; <code>mimeDe()</code> deduce el tipo MIME desde la extensi&oacute;n al cargar documentos.</td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code><br><span class="muted">Suite con <code>ArchivosMimeTest</code>.</span></td></tr>
+    <tr><td><b>Fecha.kt</b></td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/util/Fecha.kt</code></td><td>Formatea y compara fechas de vencimiento usadas en documentos y reportes.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa util.</span></td></tr>
+    <tr><td><b>NotificacionHelper</b> (gesti&oacute;n)</td><td class="ruta"><code>app/src/main/java/com/example/gestiondocumental/util/NotificacionHelper.kt</code></td><td>Crea el canal de notificaciones del m&oacute;dulo de gesti&oacute;n junto con el de bienestar durante el arranque.</td><td><code>./gradlew :app:compileDebugKotlin</code><br><span class="indirecta">Verificaci&oacute;n indirecta de la capa util.</span></td></tr>
+  </tbody>
+</table>
+
+<!-- ============================ 4.4 ============================ -->
+<h1>4.4 Backend FastAPI + PostgreSQL</h1>
+<p>
+  El backend vive en <code>backend/</code> y es un servidor Python real: recibe peticiones HTTP, valida los datos con Pydantic,
+  consulta PostgreSQL con SQLAlchemy y devuelve el mismo JSON que espera <code>DocumentoDto.kt</code>.
+  El mock de <code>tools/mock_api/</code> se conserva solo como contrato de referencia hist&oacute;rico.
+  Los comandos de esta secci&oacute;n se ejecutan desde la ra&iacute;z salvo que se indique <code>cd backend</code>.
+</p>
+
+<h2>4.4.1 Aplicaci&oacute;n, validaci&oacute;n y seguridad</h2>
+<table>
+  <thead><tr><th style="width:16%">Componente</th><th style="width:30%">Ruta exacta</th><th style="width:34%">Qu&eacute; hace</th><th style="width:20%">Comando correspondiente</th></tr></thead>
+  <tbody>
+    <tr><td><b>main.py</b></td><td class="ruta"><code>backend/app/main.py</code></td><td>Crea la app FastAPI, a&ntilde;ade CORS, registra los routers, prepara tablas y datos en el <code>lifespan</code>, convierte errores de validaci&oacute;n en 400 y expone <code>/health</code> y <code>/docs</code>.</td><td><code>curl http://localhost:8000/health</code><br><span class="muted">Con <code>uvicorn app.main:app --host 0.0.0.0 --port 8000</code> ya activo.</span></td></tr>
+    <tr><td><b>config.py</b></td><td class="ruta"><code>backend/app/config.py</code></td><td>Lee <code>DATABASE_URL</code>, <code>SECRET_KEY</code>, CORS y la duraci&oacute;n del token desde <code>.env</code>. Si la clave es un marcador, genera una temporal y avisa por stderr.</td><td><code>cp .env.example .env</code><br><span class="indirecta">Verificaci&oacute;n indirecta: revisar el <code>.env</code> resultante.</span></td></tr>
+    <tr><td><b>database.py</b></td><td class="ruta"><code>backend/app/database.py</code></td><td>Crea el motor SQLAlchemy a partir de la URL configurada y entrega una sesi&oacute;n por petici&oacute;n, cerr&aacute;ndola siempre al terminar.</td><td><code>docker compose up -d db</code><br><span class="muted">Despu&eacute;s <code>docker compose ps</code> para ver el healthcheck.</span></td></tr>
+    <tr><td><b>models.py</b></td><td class="ruta"><code>backend/app/models.py</code></td><td>Modelos ORM de usuarios y documentos: definen columnas y relaciones que SQLAlchemy traduce a tablas PostgreSQL.</td><td><code>psql -f backend/db/schema.sql</code><br><span class="indirecta">Verificaci&oacute;n indirecta del esquema equivalente.</span></td></tr>
+    <tr><td><b>schemas.py</b></td><td class="ruta"><code>backend/app/schemas.py</code></td><td>Contratos Pydantic con alias camelCase id&eacute;nticos a los del m&oacute;vil; rechazan campos extra y validan la fecha ISO <code>YYYY-MM-DD</code>. <code>DocumentoSalida</code> fija el orden de las 10 claves.</td><td><code>python -m pytest -q</code><br><span class="muted">Incluye <code>test_validacion_devuelve_400</code>.</span></td></tr>
+    <tr><td><b>security.py</b></td><td class="ruta"><code>backend/app/security.py</code></td><td>Hash de contrase&ntilde;as con PBKDF2-HMAC-SHA256 (200 000 iteraciones) y JWT HS256 con <code>sub</code>, <code>rol</code>, <code>iat</code> y <code>exp</code>; usa PyJWT o un respaldo HMAC de la librer&iacute;a est&aacute;ndar.</td><td><code>python -m pytest -q</code><br><span class="muted"><code>test_login_y_rbac</code> comprueba login y token.</span></td></tr>
+    <tr><td><b>dependencies.py</b></td><td class="ruta"><code>backend/app/dependencies.py</code></td><td>Dependencias de autorizaci&oacute;n: Bearer opcional en lecturas, 401 si el token falta o no sirve y 403 si el rol no es admin.</td><td><code>python -m pytest -q</code><br><span class="muted">Cubre 401/403 con la API de pruebas.</span></td></tr>
+    <tr><td><b>seed.py</b></td><td class="ruta"><code>backend/app/seed.py</code></td><td>Siembra idempotente: crea tablas, inserta los usuarios demo y los 6 documentos de <code>tools/mock_api/documentos.json</code>. Repetir el arranque no duplica filas.</td><td><code>curl http://localhost:8000/documentos</code><br><span class="muted">Devuelve los 6 documentos sembrados.</span></td></tr>
+    <tr><td><b>routers/auth.py</b></td><td class="ruta"><code>backend/app/routers/auth.py</code></td><td>Endpoint <code>POST /auth/login</code>: valida credenciales demo y devuelve <code>access_token</code>, <code>token_type</code>, <code>rol</code> y <code>usuario</code>.</td><td><code>curl -X POST http://localhost:8000/auth/login -H "Content-Type: application/json" -d '{"usuario":"admin","password":"admin123"}'</code></td></tr>
+    <tr><td><b>routers/documentos.py</b></td><td class="ruta"><code>backend/app/routers/documentos.py</code></td><td>CRUD completo de documentos (GET, POST, GET por id, PUT y DELETE), con orden por id y control de errores 404/400.</td><td><code>curl http://localhost:8000/documentos</code><br><span class="indirecta">El resto de m&eacute;todos se verifica con <code>python -m pytest -q</code>.</span></td></tr>
+  </tbody>
+</table>
+
+<h2>4.4.2 Base de datos, pruebas, configuraci&oacute;n y arranque</h2>
+<table>
+  <thead><tr><th style="width:16%">Componente</th><th style="width:30%">Ruta exacta</th><th style="width:34%">Qu&eacute; hace</th><th style="width:20%">Comando correspondiente</th></tr></thead>
+  <tbody>
+    <tr><td><b>db/schema.sql</b></td><td class="ruta"><code>backend/db/schema.sql</code></td><td>Script SQL con tablas, claves y restricciones; adem&aacute;s lo monta Docker Compose como script de inicializaci&oacute;n del contenedor.</td><td><code>psql -f backend/db/schema.sql</code></td></tr>
+    <tr><td><b>db/seed.sql</b></td><td class="ruta"><code>backend/db/seed.sql</code></td><td>Script SQL alternativo con datos de demostraci&oacute;n para cargar la base sin arrancar la app.</td><td><code>psql -f backend/db/seed.sql</code></td></tr>
+    <tr><td><b>tests/test_smoke.py</b></td><td class="ruta"><code>backend/tests/test_smoke.py</code></td><td>4 pruebas de humo sobre SQLite en memoria: contrato de <code>GET /documentos</code>, <code>/health</code> y <code>/docs</code>, login/RBAC y validaci&oacute;n que devuelve 400.</td><td><code>python -m pytest -q</code></td></tr>
+    <tr><td><b>requirements.txt</b></td><td class="ruta"><code>backend/requirements.txt</code></td><td>Lista las librer&iacute;as Python que hay que instalar (FastAPI, SQLAlchemy, psycopg, Pydantic, PyJWT, pytest, etc.).</td><td><code>pip install -r requirements.txt</code></td></tr>
+    <tr><td><b>pyproject.toml</b></td><td class="ruta"><code>backend/pyproject.toml</code></td><td>Metadatos del paquete, dependencias y configuraci&oacute;n de pytest (<code>testpaths = ["tests"]</code>, <code>addopts = "-q"</code>).</td><td><code>python -m pytest -q</code><br><span class="indirecta">Verificaci&oacute;n indirecta: pytest lee esta configuraci&oacute;n.</span></td></tr>
+    <tr><td><b>docker-compose.yml</b></td><td class="ruta"><code>backend/docker-compose.yml</code></td><td>Define el servicio <code>db</code> con PostgreSQL 17 en el puerto host 5432, volumen persistente, healthcheck y montaje de <code>schema.sql</code>.</td><td><code>docker compose up -d db</code><br><span class="muted">Estado: <code>docker compose ps</code>.</span></td></tr>
+    <tr><td><b>.env.example</b></td><td class="ruta"><code>backend/.env.example</code></td><td>Plantilla de variables de entorno (URL de BD, SECRET_KEY marcador, CORS y expiraci&oacute;n del token). No contiene secretos reales.</td><td><code>cp .env.example .env</code><br><span class="muted">Despu&eacute;s editar <code>.env</code>.</span></td></tr>
+    <tr><td><b>run_backend.bat</b></td><td class="ruta"><code>backend/run_backend.bat</code></td><td>Script de Windows que reutiliza o crea <code>.venv</code>, copia el <code>.env</code> si falta, instala dependencias y levanta uvicorn.</td><td><code>uvicorn app.main:app --host 0.0.0.0 --port 8000</code><br><span class="indirecta">El script termina ejecutando exactamente este comando.</span></td></tr>
+  </tbody>
+</table>
+
+<div class="callout info">
+  <b>Contrato JSON exacto del backend (claves de <code>DocumentoSalida</code>)</b>
+  <pre><code>id, usuarioId, propietario, categoria, titulo, estado, versionActual, fechaVencimiento, dependencia, archivoNombre</code></pre>
+  Los errores de validaci&oacute;n responden <code>400</code> con el cuerpo <code>{"detail":"Solicitud invalida.","errors":[...]}</code>.
+  C&oacute;digos de error: <b>400</b> validaci&oacute;n, <b>401</b> token ausente/inv&aacute;lido/expirado, <b>403</b> rol sin permiso, <b>404</b> documento inexistente.
+  Usuarios demo acad&eacute;micos: <code>admin/admin123</code> (admin) y <code>cliente/cliente123</code> (cliente). No son credenciales reales.
+</div>
+
+<!-- ============================ 4.5 ============================ -->
+<h1>4.5 Endpoints REST</h1>
+<p>
+  En esta tabla, la columna <b>Comando curl</b> contiene solo &oacute;rdenes literalmente documentadas en <code>README.md</code> y <code>docs/</code>.
+  Para las rutas sin un curl documentado se dice claramente que la verificaci&oacute;n es indirecta (se comprueban con la suite <code>python -m pytest -q</code>, que usa <code>TestClient</code> y cubre el CRUD completo).
+</p>
+<table>
+  <thead><tr><th style="width:9%">M&eacute;todo</th><th style="width:17%">Ruta</th><th style="width:33%">Qu&eacute; hace</th><th style="width:26%">Comando curl</th><th style="width:15%">Auth</th></tr></thead>
+  <tbody>
+    <tr><td><b>POST</b></td><td><code>/auth/login</code></td><td>Valida credenciales demo y devuelve token Bearer; <b>200</b> si est&aacute;n bien, <b>400</b> si el cuerpo es inv&aacute;lido y <b>401</b> si fallan.</td><td><code>curl -X POST http://localhost:8000/auth/login -H "Content-Type: application/json" -d '{"usuario":"admin","password":"admin123"}'</code></td><td>P&uacute;blico</td></tr>
+    <tr><td><b>GET</b></td><td><code>/documentos</code></td><td>Devuelve los 6 documentos con las 10 claves en orden estable; <b>200</b>, o <b>401</b> si se env&iacute;a un token inv&aacute;lido.</td><td><code>curl http://localhost:8000/documentos</code></td><td>P&uacute;blico (Bearer opcional)</td></tr>
+    <tr><td><b>POST</b></td><td><code>/documentos</code></td><td>Crea un documento con id autom&aacute;tico; <b>201</b> con el objeto creado, <b>400</b> validaci&oacute;n, <b>401</b> sin token, <b>403</b> rol no admin.</td><td><span class="indirecta">Sin curl literal documentado. Verificaci&oacute;n indirecta:</span> <code>python -m pytest -q</code> (prueba el CRUD con <code>TestClient</code>).</td><td>Solo <code>admin</code> (Bearer)</td></tr>
+    <tr><td><b>GET</b></td><td><code>/documentos/{id}</code></td><td>Devuelve un documento por id; <b>200</b>, <b>400</b> si el id no es v&aacute;lido y <b>404</b> si no existe.</td><td><span class="indirecta">Sin curl literal documentado. Verificaci&oacute;n indirecta:</span> <code>curl http://localhost:8000/documentos</code> + <code>python -m pytest -q</code>.</td><td>P&uacute;blico (Bearer opcional)</td></tr>
+    <tr><td><b>PUT</b></td><td><code>/documentos/{id}</code></td><td>Reemplaza los campos editables de un documento; <b>200</b>, <b>400</b> validaci&oacute;n, <b>401</b>/<b>403</b> seg&uacute;n token y rol, <b>404</b> si no existe.</td><td><span class="indirecta">Sin curl literal documentado. Verificaci&oacute;n indirecta:</span> <code>python -m pytest -q</code>.</td><td>Solo <code>admin</code> (Bearer)</td></tr>
+    <tr><td><b>DELETE</b></td><td><code>/documentos/{id}</code></td><td>Borra el documento; <b>204</b> sin cuerpo, <b>401</b>/<b>403</b> seg&uacute;n token y rol, <b>404</b> si no existe.</td><td><span class="indirecta">Sin curl literal documentado. Verificaci&oacute;n indirecta:</span> <code>python -m pytest -q</code>.</td><td>Solo <code>admin</code> (Bearer)</td></tr>
+    <tr><td><b>GET</b></td><td><code>/health</code></td><td>Comprobaci&oacute;n de vida del servicio; devuelve <code>{"status":"ok"}</code> con <b>200</b>.</td><td><code>curl http://localhost:8000/health</code></td><td>P&uacute;blico</td></tr>
+    <tr><td><b>GET</b></td><td><code>/docs</code> + <code>/openapi.json</code></td><td>Swagger UI interactiva y el esquema OpenAPI generado; <b>200</b>. Permite probar los endpoints desde el navegador.</td><td><span class="indirecta">Sin curl literal documentado. Verificaci&oacute;n indirecta:</span> abrir <code>http://localhost:8000/docs</code> + <code>python -m pytest -q</code> (comprueba <code>/docs</code>).</td><td>P&uacute;blico</td></tr>
+  </tbody>
+</table>
+<p class="muted">Para que estos curl funcionen, el servidor debe estar levantado con <code>uvicorn app.main:app --host 0.0.0.0 --port 8000</code> desde <code>backend/</code>. Desde el emulador se usa <code>http://10.0.2.2:8000/</code>; desde un dispositivo f&iacute;sico por USB, <code>adb reverse tcp:8000 tcp:8000</code> y <code>http://127.0.0.1:8000/</code>.</p>
+
+<!-- ============================ 4.6 ============================ -->
+<h1>4.6 Pruebas por componente</h1>
+<p>
+  Estado verificado: <b>104/104 pruebas JVM</b> (33 de bienestar + 71 de gesti&oacute;n), <b>4/4</b> pruebas del backend y <b>9</b> pruebas instrumentadas compiladas pero no ejecutadas.
+  La tabla asocia cada archivo de prueba con el comando que lo ejecuta o compila y con lo que comprueba.
+</p>
+<table>
+  <thead><tr><th style="width:30%">Archivo de prueba</th><th style="width:31%">Comando</th><th style="width:39%">Qu&eacute; verifica</th></tr></thead>
+  <tbody>
+    <tr><td class="ruta"><code>app/src/test/java/com/example/limpio_moviles/viewmodel/RegistroViewModelTest.kt</code></td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>Formulario, guardado/borrado, sincronizaci&oacute;n, exportaci&oacute;n y estados del ViewModel de bienestar.</td></tr>
+    <tr><td class="ruta"><code>app/src/test/java/com/example/limpio_moviles/data/repository/RegistroRepositoryTest.kt</code></td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>Inserci&oacute;n, actualizaci&oacute;n y siembra demo sin duplicados del repositorio de registros.</td></tr>
+    <tr><td class="ruta"><code>app/src/test/java/com/example/limpio_moviles/model/RegistroValidatorTest.kt</code></td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>Reglas de validaci&oacute;n de campos del formulario de bienestar.</td></tr>
+    <tr><td class="ruta"><code>app/src/test/java/com/example/limpio_moviles/model/ResumenCalculatorTest.kt</code></td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>C&aacute;lculo de res&uacute;menes por &aacute;mbito a partir de los registros.</td></tr>
+    <tr><td class="ruta"><code>app/src/test/java/com/example/limpio_moviles/data/local/RegistroCsvExporterTest.kt</code></td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>BOM UTF-8, CRLF, escape RFC-4180 y neutralizaci&oacute;n de f&oacute;rmulas del CSV.</td></tr>
+    <tr><td class="ruta"><code>app/src/test/java/com/example/gestiondocumental/data/remote/ApiConfigTest.kt</code></td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>4 pruebas: URL base con barra final, sin loopback local y ruta <code>documentos</code> correcta.</td></tr>
+    <tr><td class="ruta"><code>app/src/test/java/com/example/gestiondocumental/data/remote/DocumentoDtoTest.kt</code></td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>Deserializaci&oacute;n Gson y validaci&oacute;n de categor&iacute;as, estados, id y t&iacute;tulo del DTO.</td></tr>
+    <tr><td class="ruta"><code>app/src/test/java/com/example/gestiondocumental/data/repository/DocumentosRemotosRepositoryTest.kt</code></td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>Orden por id, errores HTTP/JSON y mensajes de validaci&oacute;n del repositorio remoto.</td></tr>
+    <tr><td class="ruta"><code>app/src/test/java/com/example/gestiondocumental/data/repository/SesionRepositoryTest.kt</code></td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>Login correcto e incorrecto, auditor&iacute;a best-effort y propagaci&oacute;n de cancelaciones.</td></tr>
+    <tr><td class="ruta"><code>app/src/test/java/com/example/gestiondocumental/viewmodel/DocumentosRemotosViewModelTest.kt</code></td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>Estados cargando/datos/error, mapeo de errores y reintento del ViewModel remoto.</td></tr>
+    <tr><td class="ruta"><code>app/src/test/java/com/example/gestiondocumental/model/FlujoModificacionTest.kt</code></td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>Regla RF12: revisi&oacute;n seg&uacute;n categor&iacute;a, incremento de versi&oacute;n y aprobaci&oacute;n/rechazo.</td></tr>
+    <tr><td class="ruta"><code>app/src/test/java/com/example/gestiondocumental/model/PermisosTest.kt</code></td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>RBAC de lectura, aprobaci&oacute;n, usuarios y auditor&iacute;a; denegaci&oacute;n por defecto.</td></tr>
+    <tr><td class="ruta"><code>app/src/test/java/com/example/gestiondocumental/model/PermisosCargaTest.kt</code></td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>Permisos de carga por rol, categor&iacute;a sensible, propiedad y dependencia.</td></tr>
+    <tr><td class="ruta"><code>app/src/test/java/com/example/gestiondocumental/model/ReportesTest.kt</code></td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>Buckets de vencimientos, orden, l&iacute;mite de d&iacute;as e indicadores inicializados.</td></tr>
+    <tr><td class="ruta"><code>app/src/test/java/com/example/gestiondocumental/model/ValidadoresTest.kt</code></td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>Formato de correo, RUT, normalizaci&oacute;n y campos obligatorios de usuario.</td></tr>
+    <tr><td class="ruta"><code>app/src/test/java/com/example/gestiondocumental/util/ArchivosMimeTest.kt</code></td><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>Detecci&oacute;n de MIME por extensi&oacute;n (PDF, im&aacute;genes, Word, Excel, desconocidos).</td></tr>
+    <tr><td class="ruta"><code>app/src/androidTest/java/com/example/limpio_moviles/PortalSmokeTest.kt</code></td><td><code>./gradlew :app:assembleDebugAndroidTest --console=plain --no-daemon</code><br><code>./gradlew :app:connectedDebugAndroidTest --console=plain --no-daemon</code></td><td>1 prueba smoke del portal: compilada; ejecutable solo con emulador o dispositivo (no ejecutada aqu&iacute;).</td></tr>
+    <tr><td class="ruta"><code>app/src/androidTest/java/com/example/gestiondocumental/data/local/SembradorInstrumentedTest.kt</code></td><td><code>./gradlew :app:assembleDebugAndroidTest --console=plain --no-daemon</code><br><code>./gradlew :app:connectedDebugAndroidTest --console=plain --no-daemon</code></td><td>8 pruebas de siembra Room: compiladas; ejecutables con dispositivo (no ejecutadas aqu&iacute;).</td></tr>
+    <tr><td class="ruta"><code>backend/tests/test_smoke.py</code></td><td><code>python -m pytest -q</code> (desde <code>backend/</code>)</td><td>4 pruebas de humo: contrato JSON de 10 claves, <code>/health</code>, <code>/docs</code>, login/RBAC y error 400.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================ 4.7 ============================ -->
+<h1>4.7 Rutas completas de la capa remota (para copiar/pegar)</h1>
+<p>
+  Las rutas de la tabla anterior pueden partirse por la estrechez de la celda. Copia las rutas completas
+  desde este bloque: cada l&iacute;nea es una ruta contigua, sin saltos dentro del nombre de archivo.
+</p>
+<pre style="font-size:8pt; line-height:1.35; white-space:pre-wrap; word-break:normal; overflow-wrap:normal;"><code style="font-size:8pt; word-break:normal; overflow-wrap:normal;">app/src/main/java/com/example/gestiondocumental/data/remote/ApiConfig.kt
+app/src/main/java/com/example/gestiondocumental/data/remote/DocumentosApiService.kt
+app/src/main/java/com/example/gestiondocumental/data/remote/DocumentoDto.kt
+app/src/main/java/com/example/gestiondocumental/data/remote/RedDocumentos.kt
+app/src/main/java/com/example/gestiondocumental/data/repository/DocumentosRemotosRepository.kt</code></pre>
+
+<!-- ============================ 5. CATÁLOGO ============================ -->
+<h1>5. Cat&aacute;logo de comandos</h1>
+<p>
+  Todos los comandos que aparecen en este informe est&aacute;n recogidos aqu&iacute;, agrupados por herramienta.
+  Se transcriben literalmente. La &uacute;nica excepci&oacute;n documentada es <code>./gradlew :app:compileDebugKotlin</code>, que aparece en <code>docs/INTEGRACION_API_IT3.md</code> como forma de compilar Kotlin sin arrancar el daemon.
+</p>
+
+<h2>5.1 Gradle (desde la ra&iacute;z del proyecto)</h2>
+<table>
+  <thead><tr><th style="width:55%">Comando</th><th style="width:45%">Para qu&eacute; sirve</th></tr></thead>
+  <tbody>
+    <tr><td><code>./gradlew :app:assembleDebug</code></td><td>Compila y genera el APK de depuraci&oacute;n.</td></tr>
+    <tr><td><code>./gradlew :app:compileDebugKotlin</code></td><td>Compila solo el c&oacute;digo Kotlin; &uacute;til como verificaci&oacute;n indirecta de capas sin prueba propia.</td></tr>
+    <tr><td><code>./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>Compila y ejecuta las pruebas JVM en un solo paso (verificaci&oacute;n registrada: BUILD SUCCESSFUL).</td></tr>
+    <tr><td><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></td><td>Ejecuta las 104 pruebas unitarias JVM (33 bienestar + 71 gesti&oacute;n).</td></tr>
+    <tr><td><code>./gradlew :app:assembleDebugAndroidTest --console=plain --no-daemon</code></td><td>Compila las 9 pruebas instrumentadas sin ejecutarlas.</td></tr>
+    <tr><td><code>./gradlew :app:connectedDebugAndroidTest --console=plain --no-daemon</code></td><td>Ejecuta las pruebas instrumentadas; requiere adb y dispositivo o emulador.</td></tr>
+    <tr><td><code>./gradlew :app:installDebug</code></td><td>Compila e instala el APK de depuraci&oacute;n en el dispositivo conectado.</td></tr>
+    <tr><td><code>./gradlew :app:assembleDebug --offline</code></td><td>Compila en modo sin red; se us&oacute; para verificar la integraci&oacute;n de los dos m&oacute;dulos.</td></tr>
+    <tr><td><code>./gradlew :app:assembleRelease</code></td><td>Genera el APK de release firmado en <code>app/build/outputs/apk/release/app-release.apk</code>.</td></tr>
+  </tbody>
+</table>
+
+<h2>5.2 ADB y verificaci&oacute;n del APK</h2>
+<table>
+  <thead><tr><th style="width:55%">Comando</th><th style="width:45%">Para qu&eacute; sirve</th></tr></thead>
+  <tbody>
+    <tr><td><code>adb devices</code></td><td>Lista los dispositivos/emuladores conectados antes de instalar o probar.</td></tr>
+    <tr><td><code>adb reverse tcp:8000 tcp:8000</code></td><td>Redirige el puerto 8000 del dispositivo al PC para usar <code>http://127.0.0.1:8000/</code> por USB.</td></tr>
+    <tr><td><code>adb install -r app/build/outputs/apk/release/app-release.apk</code></td><td>Instala (o reinstala) el APK de release firmado.</td></tr>
+    <tr><td><code>adb shell am start -n com.example.limpio_moviles/.MainActivity</code></td><td>Abre la actividad principal de forma expl&iacute;cita desde la terminal.</td></tr>
+    <tr><td><code>adb shell pm clear com.example.limpio_moviles</code></td><td>Borra datos de la app (simula un primer arranque).</td></tr>
+    <tr><td><code>/home/simon/Android/Sdk/build-tools/37.0.0/apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk</code></td><td>Verifica la firma del APK de release (herramienta del SDK, se agrupa aqu&iacute; por ser verificaci&oacute;n final en dispositivo).</td></tr>
+  </tbody>
+</table>
+
+<h2>5.3 Backend (Python, PostgreSQL y Docker)</h2>
+<table>
+  <thead><tr><th style="width:55%">Comando</th><th style="width:45%">Para qu&eacute; sirve</th></tr></thead>
+  <tbody>
+    <tr><td><code>cd backend</code></td><td>Entra en la carpeta del servidor; todos los comandos siguientes se lanzan desde aqu&iacute;.</td></tr>
+    <tr><td><code>python3 -m venv .venv</code></td><td>Crea el entorno virtual de Python.</td></tr>
+    <tr><td><code>source .venv/bin/activate</code></td><td>Activa el entorno virtual en Linux.</td></tr>
+    <tr><td><code>pip install -r requirements.txt</code></td><td>Instala las dependencias del servidor.</td></tr>
+    <tr><td><code>cp .env.example .env</code></td><td>Crea el archivo de configuraci&oacute;n local a partir de la plantilla.</td></tr>
+    <tr><td><code>docker compose up -d db</code></td><td>Levanta PostgreSQL 17 en segundo plano.</td></tr>
+    <tr><td><code>docker compose ps</code></td><td>Muestra el estado del contenedor y su healthcheck.</td></tr>
+    <tr><td><code>uvicorn app.main:app --host 0.0.0.0 --port 8000</code></td><td>Arranca la API FastAPI en el puerto 8000.</td></tr>
+    <tr><td><code>python -m pytest -q</code></td><td>Ejecuta las 4 pruebas de humo del backend.</td></tr>
+    <tr><td><code>python3 tools/mock_api/server.py</code></td><td><b>Solo hist&oacute;rico:</b> levanta el mock de referencia; ya no es la API que consume la app.</td></tr>
+    <tr><td><code>psql -f backend/db/schema.sql</code></td><td>Carga el esquema SQL en PostgreSQL (se ejecuta desde la ra&iacute;z).</td></tr>
+    <tr><td><code>psql -f backend/db/seed.sql</code></td><td>Carga los datos demo por SQL (se ejecuta desde la ra&iacute;z).</td></tr>
+  </tbody>
+</table>
+
+<h2>5.4 curl (con el backend arrancado)</h2>
+<table>
+  <thead><tr><th style="width:55%">Comando</th><th style="width:45%">Para qu&eacute; sirve</th></tr></thead>
+  <tbody>
+    <tr><td><code>curl http://localhost:8000/health</code></td><td>Comprueba que el servidor est&aacute; vivo (<code>{"status":"ok"}</code>).</td></tr>
+    <tr><td><code>curl http://localhost:8000/documentos</code></td><td>Descarga el array de documentos con las 10 claves del contrato.</td></tr>
+    <tr><td><code>curl -X POST http://localhost:8000/auth/login -H "Content-Type: application/json" -d '{"usuario":"admin","password":"admin123"}'</code></td><td>Obtiene un token Bearer demo para las operaciones de administrador.</td></tr>
+  </tbody>
+</table>
+
+<h2>5.5 Git-Lemoria (trazabilidad del proyecto)</h2>
+<table>
+  <thead><tr><th style="width:55%">Comando</th><th style="width:45%">Para qu&eacute; sirve</th></tr></thead>
+  <tbody>
+    <tr><td><code>lemoria decision list 136316a2-36dd-43b5-aa80-05b9e97d3f22</code></td><td>Lista las decisiones (ADRs) registradas para el proyecto; aqu&iacute; se consult&oacute; la interpretaci&oacute;n ADR 2437339e.</td></tr>
+    <tr><td><code>lemoria flow list 136316a2-36dd-43b5-aa80-05b9e97d3f22</code></td><td>Lista los flujos/PRD activos del proyecto.</td></tr>
+    <tr><td><code>lemoria conv add 0dc8f236-59ba-4762-a5e9-b664d43cfa12 agent "Doc updated: INFORME_PARTE2_COMPONENTES_COMANDOS.html"</code></td><td>Registra en la conversaci&oacute;n el resultado de la tarea de documentaci&oacute;n.</td></tr>
+    <tr><td><code>lemoria vault sync 136316a2-36dd-43b5-aa80-05b9e97d3f22</code></td><td>Sincroniza la documentaci&oacute;n con la b&oacute;veda Obsidian del proyecto.</td></tr>
+  </tbody>
+</table>
+<p class="muted">Git: este informe no ejecuta commit ni push; el flujo SDD documenta que los cambios de c&oacute;digo y sus documentos se entregan en el mismo commit cuando el orquestador lo solicita.</p>
+
+<!-- ============================ 6. CIERRE ============================ -->
+<h1>6. Cierre y trazabilidad</h1>
+<div class="callout tip">
+  <b>Resumen de cobertura</b>
+  Se documentan <b>101 filas de componentes</b> (5 de n&uacute;cleo, 36 de bienestar, 42 de gesti&oacute;n y 18 archivos del backend), m&aacute;s <b>8 endpoints REST</b> y <b>19 archivos de prueba</b>.
+  Cada fila cumple la regla acordada: ruta exacta, qu&eacute; hace y comando correspondiente, con la etiqueta &laquo;verificaci&oacute;n indirecta&raquo; cuando no existe una orden espec&iacute;fica.
+</div>
+<p>
+  Este documento es la <b>Parte 2</b> de una serie de tres: la Parte 1 describe la arquitectura general y la Parte 3 ser&aacute; la gu&iacute;a de estudio.
+  Los tres PDF de esta entrega se generaron desde estos HTML; el HTML se conserva como fuente editable para futuras actualizaciones.
+</p>
+
+<footer class="footer-note">
+  <b>Identificadores del contexto</b><br>
+  project-id: <code>136316a2-36dd-43b5-aa80-05b9e97d3f22</code><br>
+  prd-id: <code>34fa7eb5-e839-4a2c-8c15-66c659b7b9bb</code><br>
+  conv-id: <code>0dc8f236-59ba-4762-a5e9-b664d43cfa12</code><br>
+  task-id: <code>67a26b8a-c54a-469a-9085-c1fa6bf9af48</code><br>
+  Interpretaci&oacute;n registrada: ADR <code>2437339e</code> &mdash; para cada componente, ruta exacta, qu&eacute; hace y comando literal de compilaci&oacute;n/prueba/verificaci&oacute;n.<br><br>
+  <b>Fuentes consultadas (sin comandos ni rutas inventadas):</b> <code>README.md</code>; <code>docs/GUIA_REPLICACION_COMANDOS.html</code> (CSS y cat&aacute;logo); <code>docs/BACKEND_FASTAPI_POSTGRES.md</code>; <code>docs/INTEGRACION.md</code>; <code>docs/INTEGRACION_API_IT3.md</code>; <code>docs/NOTAS_TECNICAS.md</code>; <code>docs/RELEASE_FIRMADA.md</code>; <code>docs/GUIA_ESTUDIO.md</code>; <code>backend/app/*.py</code>, <code>backend/app/routers/*.py</code>, <code>backend/tests/test_smoke.py</code>, <code>backend/docker-compose.yml</code>, <code>backend/pyproject.toml</code>, <code>backend/run_backend.bat</code>; <code>app/src/main/java/**</code>, <code>app/src/test/java/**</code> y <code>app/src/androidTest/java/**</code>; archivos Gradle del proyecto.<br>
+  Estado verificado: 29 de noviembre de 2026 &mdash; 104/104 pruebas JVM, 4/4 pruebas backend y 9 instrumentadas compiladas (no ejecutadas por ausencia de <code>adb</code>/dispositivo).
+</footer>
+
+</body>
+</html>

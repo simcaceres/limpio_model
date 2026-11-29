@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Informe de traspaso — Parte 1: Arquitectura general</title>
+<style>
+  @page { size: A4; margin: 17mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "DejaVu Sans", "Segoe UI", Arial, sans-serif;
+    font-size: 10.2pt; line-height: 1.52; color: #1e293b; margin: 0;
+  }
+  h1, h2, h3, h4 { color: #1e1b4b; line-height: 1.2; }
+  h1 {
+    font-size: 21pt; margin: 0 0 8pt; padding-bottom: 6pt;
+    border-bottom: 3px solid #4f46e5; page-break-before: always;
+  }
+  h1.nobreak { page-break-before: auto; }
+  h2 { font-size: 14pt; margin: 18pt 0 7pt; padding-bottom: 3pt; border-bottom: 1px solid #c7d2fe; }
+  h3 { font-size: 11.6pt; margin: 13pt 0 5pt; color: #312e81; }
+  h4 { font-size: 10.4pt; margin: 10pt 0 4pt; color: #4338ca; }
+  p { margin: 0 0 6pt; text-align: justify; }
+  ul, ol { margin: 0 0 7pt 0; padding-left: 17pt; }
+  li { margin-bottom: 3pt; }
+  code {
+    font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: 8.6pt;
+    background: #eef2ff; color: #3730a3; padding: 1px 4px; border-radius: 3px;
+    word-break: break-word;
+  }
+  pre {
+    font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: 8.2pt; line-height: 1.45;
+    background: #0f172a; color: #e2e8f0; padding: 9pt 11pt; border-radius: 6px;
+    white-space: pre-wrap; word-break: break-word; margin: 6pt 0 9pt;
+    page-break-inside: avoid; border-left: 3px solid #6366f1;
+  }
+  pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 8.8pt; }
+  th { background: #eef2ff; color: #312e81; text-align: left; padding: 5pt 6pt; border: 1px solid #c7d2fe; }
+  td { padding: 4.5pt 6pt; border: 1px solid #dbeafe; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  .callout { padding: 8pt 10pt; border-radius: 6px; margin: 8pt 0 10pt; page-break-inside: avoid; font-size: 9.3pt; }
+  .info { background: #eff6ff; border-left: 4px solid #3b82f6; }
+  .tip { background: #f0fdf4; border-left: 4px solid #22c55e; }
+  .warn { background: #fffbeb; border-left: 4px solid #f59e0b; }
+  .danger { background: #fef2f2; border-left: 4px solid #ef4444; }
+  .callout b { display: block; margin-bottom: 2pt; }
+  .cover {
+    height: 262mm; display: flex; flex-direction: column; justify-content: space-between;
+    background: linear-gradient(150deg, #1e1b4b 0%, #312e81 58%, #4338ca 100%);
+    color: white; padding: 22mm 16mm; border-radius: 8px; page-break-after: always;
+  }
+  .cover .kicker { font-size: 9.5pt; letter-spacing: 2.5px; text-transform: uppercase; color: #c7d2fe; }
+  .cover h1 { border: none; color: white; font-size: 32pt; margin: 8pt 0 4pt; padding: 0; page-break-before: auto; }
+  .cover .sub { font-size: 14pt; color: #e0e7ff; margin: 0 0 18pt; font-weight: 300; }
+  .cover .desc { font-size: 10.5pt; color: #c7d2fe; max-width: 145mm; line-height: 1.6; }
+  .cover .notice {
+    font-size: 9.4pt; color: #e0e7ff; border: 1px solid rgba(255,255,255,.35);
+    background: rgba(255,255,255,.09); padding: 7pt 9pt; border-radius: 6px;
+    margin-top: 12pt; max-width: 150mm; line-height: 1.55;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 6pt; margin-top: 16pt; }
+  .chip { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); padding: 4pt 9pt; border-radius: 20pt; font-size: 8.4pt; }
+  .cover .meta { font-size: 9pt; color: #c7d2fe; border-top: 1px solid rgba(255,255,255,.3); padding-top: 9pt; }
+  .cover .meta b { color: white; }
+  .two-col { column-count: 2; column-gap: 10mm; }
+  .kpi { display: flex; gap: 7pt; flex-wrap: wrap; margin: 8pt 0 10pt; }
+  .kpi div { flex: 1 1 30%; background: #f8fafc; border: 1px solid #c7d2fe; border-radius: 6px; padding: 7pt; text-align: center; }
+  .kpi div b { display: block; font-size: 16pt; color: #4338ca; line-height: 1.1; }
+  .kpi div span { font-size: 8.2pt; color: #64748b; }
+  .tag { display: inline-block; background: #e0e7ff; color: #3730a3; font-size: 7.6pt; padding: 1px 5px; border-radius: 8px; margin-right: 3px; }
+  .muted { color: #64748b; font-size: 9pt; }
+  .ascii { background: #f8fafc; color: #1e293b; border: 1px solid #cbd5e1; border-left: 3px solid #6366f1; }
+  .avoid { page-break-inside: avoid; }
+  .footer-note { margin-top: 14pt; padding-top: 7pt; border-top: 1px solid #e2e8f0; color: #94a3b8; font-size: 8pt; }
+  .idcode { font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: 7.9pt; color: #3730a3; }
+  footer.doc-footer { margin-top: 16pt; padding-top: 8pt; border-top: 2px solid #c7d2fe; font-size: 8.4pt; color: #475569; }
+</style>
+</head>
+<body>
+
+<!-- ============================ PORTADA ============================ -->
+<section class="cover">
+  <div>
+    <div class="kicker">Traspaso de proyecto &middot; Arquitectura &middot; Audiencia principiante</div>
+    <h1>Informe de traspaso —<br>Parte 1: Arquitectura general</h1>
+    <p class="sub">Lemac DataLab + Gestión Documental</p>
+    <p class="desc">
+      Documento de estudio para una persona que no ha trabajado antes en este proyecto. Explica la forma
+      general del trabajo Android Studio: qué se compila, cómo se organiza el código, cómo conviven los dos
+      dominios en una sola app, qué datos guarda cada módulo y cómo se conecta el backend FastAPI con
+      PostgreSQL. Esta primera parte se centra solo en la <b>arquitectura</b>; los componentes individuales
+      y la guía de estudio se entregan por separado.
+    </p>
+    <p class="notice">
+      Este PDF es la Parte 1 de 3; la Parte 2 explica cada componente con su comando y la Parte 3 es la guía de estudio.
+    </p>
+    <div class="chips">
+      <span class="chip">Un módulo Gradle: :app</span>
+      <span class="chip">Kotlin + Jetpack Compose</span>
+      <span class="chip">Dos dominios, una app</span>
+      <span class="chip">Dos bases Room</span>
+      <span class="chip">Backend FastAPI + PostgreSQL</span>
+      <span class="chip">Estado verificado: 29 de noviembre de 2026</span>
+    </div>
+  </div>
+  <div class="meta">
+    <b>Proyecto:</b> limpio_model &nbsp;&middot;&nbsp; <b>Paquete:</b> com.example.limpio_moviles + com.example.gestiondocumental<br>
+    <b>Entregable:</b> INFORME_PARTE1_ARQUITECTURA.pdf &nbsp;&middot;&nbsp; <b>Fecha:</b> 29 de noviembre de 2026<br>
+    <b>ID de proyecto:</b> <span class="idcode">136316a2-36dd-43b5-aa80-05b9e97d3f22</span>
+  </div>
+</section>
+
+<!-- ==================== CÓMO LEER + ÍNDICE ==================== -->
+<section>
+  <h1 class="nobreak">Cómo leer este informe</h1>
+  <p>
+    El traspaso completo se ha dividido en tres PDF independientes para que cada entrega tenga un objetivo
+    claro. Puedes leerlos en orden, o usar solo el que necesites en un momento dado.
+  </p>
+  <table class="avoid">
+    <thead>
+      <tr><th style="width:52%">Archivo PDF</th><th>Para qué sirve</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>INFORME_PARTE1_ARQUITECTURA.pdf</code></td><td><b>Está leyendo esta parte.</b> Visión general: capas, navegación, carpetas, datos, backend y decisiones.</td></tr>
+      <tr><td><code>INFORME_PARTE2_COMPONENTES_COMANDOS.pdf</code></td><td>Explica cada componente por separado y asocia a cada uno su comando de verificación.</td></tr>
+      <tr><td><code>INFORME_PARTE3_GUIA_ESTUDIO.pdf</code></td><td>Guía de estudio: recorrido ordenado de aprendizaje y comprobación de lo aprendido.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout info">
+    <b>Consejo para empezar</b>
+    Si es la primera vez que abre el repositorio, lea primero las secciones 1 a 4 de esta Parte 1. Después
+    use la sección 5 como mapa de carpetas y la sección 11 para comprobar que el proyecto compila.
+  </div>
+
+  <h2>Índice</h2>
+  <table class="avoid">
+    <tbody>
+      <tr><td>1. Resumen ejecutivo</td><td>7. Backend FastAPI + PostgreSQL</td></tr>
+      <tr><td>2. Stack y versiones reales</td><td>8. Flujo extremo a extremo</td></tr>
+      <tr><td>3. Arquitectura por capas</td><td>9. Seguridad y decisiones (ADRs)</td></tr>
+      <tr><td>4. App unificada: portal y dos módulos</td><td>10. Estado real de build y pruebas</td></tr>
+      <tr><td>5. Estructura real de carpetas</td><td>11. Comandos de verificación rápida</td></tr>
+      <tr><td>6. Capa de datos: dos bases Room</td><td>Trazabilidad y fuentes (al final)</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Todas las rutas de código de este documento son relativas a la raíz del repositorio <code>limpio_model</code>.</p>
+</section>
+
+<!-- ============================ 1 ============================ -->
+<section>
+  <h1>1. Resumen ejecutivo</h1>
+  <p>
+    Este repositorio contiene <b>una aplicación Android</b> compilada por Gradle con un único módulo llamado
+    <code>:app</code>. Dentro de esa app conviven dos dominios distintos: <b>Lemac DataLab</b> (bienestar:
+    neurodesarrollo, DBT, ánimo y adicciones) y <b>Gestión Documental RR.HH.</b> (documentos, solicitudes,
+    aprobaciones, auditoría y usuarios). La persona que abre la app ve primero un portal con dos opciones
+    para entrar en uno u otro dominio.
+  </p>
+  <div class="callout info">
+    <b>Idea en una frase</b>
+    Un solo APK, un solo proceso de Android y un solo contenedor de dependencias; dos árboles de pantallas
+    independientes, dos bases de datos Room independientes y un backend FastAPI + PostgreSQL real que
+    sirve la vista «Documentos en línea».
+  </div>
+  <div class="kpi">
+    <div><b>1</b><span>módulo Gradle (<code>:app</code>)</span></div>
+    <div><b>2</b><span>dominios funcionales</span></div>
+    <div><b>2</b><span>bases de datos Room</span></div>
+    <div><b>104/104</b><span>pruebas JVM en verde</span></div>
+  </div>
+
+  <h2>1.1 Qué contiene el repositorio</h2>
+  <table>
+    <thead><tr><th style="width:22%">Zona</th><th>Contenido</th><th>Papel en la arquitectura</th></tr></thead>
+    <tbody>
+      <tr><td><code>app/</code></td><td>Código Kotlin, manifiesto, recursos XML, pruebas JVM e instrumentadas.</td><td>Cliente Android: interfaz Compose, navegación, repositorios y bases locales.</td></tr>
+      <tr><td><code>backend/</code></td><td>FastAPI, SQLAlchemy, Pydantic, JWT, sembrador, SQL y pruebas.</td><td>API REST real y PostgreSQL como fuente de datos de documentos remotos.</td></tr>
+      <tr><td><code>tools/mock_api/</code></td><td><code>server.py</code>, <code>documentos.json</code> y su README.</td><td>Contrato de referencia histórico; <b>ya no es el backend</b> que se levanta para la app.</td></tr>
+      <tr><td><code>docs/</code></td><td>READMEs técnicos, guías de integración y notas.</td><td>Fuente documental de este informe (ver la última sección).</td></tr>
+    </tbody>
+  </table>
+
+  <h2>1.2 Alcance de esta Parte 1</h2>
+  <table>
+    <thead><tr><th style="width:50%">Sí se explica aquí</th><th>No se explica aquí (otras partes)</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Capas, navegación raíz, carpetas reales, modelo de datos local y remoto, endpoints, decisiones y estado de verificación.</td>
+        <td>Recorrido exhaustivo pantalla por pantalla y catálogo componente a componente (Parte 2); plan de estudio paso a paso (Parte 3).</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>1.3 Tres ideas que conviene fijar desde el principio</h2>
+  <ol>
+    <li><b>No hay dos proyectos Android.</b> Hay un único <code>applicationId</code>: <code>com.example.limpio_moviles</code>. El paquete <code>com.example.gestiondocumental</code> es un paquete Kotlin dentro de la misma app.</li>
+    <li><b>No hay dos clases <code>Application</code>.</b> <code>LemacApplication.kt</code> es el único contenedor y expone las dependencias de ambos dominios.</li>
+    <li><b>Lo local y lo remoto conviven.</b> Cada módulo tiene su propia Room; además, el módulo de gestión consulta documentos remotos por HTTP con Retrofit.</li>
+  </ol>
+  <p class="footer-note">Fuentes de esta sección: <code>README.md</code>, <code>docs/INTEGRACION.md</code>, <code>docs/BACKEND_FASTAPI_POSTGRES.md</code>.</p>
+</section>
+
+<!-- ============================ 2 ============================ -->
+<section>
+  <h1>2. Stack y versiones reales</h1>
+  <p>
+    Las versiones de esta tabla son las que están declaradas en el catálogo <code>gradle/libs.versions.toml</code>
+    y en los archivos de configuración del repositorio. Se enumeran tal cual, sin redondear, para que otra
+    persona pueda reproducir el entorno sin adivinar.
+  </p>
+
+  <h2>2.1 Android: versiones declaradas</h2>
+  <table>
+    <thead><tr><th style="width:34%">Componente</th><th style="width:26%">Versión real</th><th>Dónde se declara / para qué sirve</th></tr></thead>
+    <tbody>
+      <tr><td>Android Gradle Plugin (AGP)</td><td><code>9.2.1</code></td><td>Plugin <code>com.android.application</code>.</td></tr>
+      <tr><td>Kotlin</td><td><code>2.0.21</code></td><td>Plugin de Compose y compilación Kotlin.</td></tr>
+      <tr><td>KSP</td><td><code>2.0.21-1.0.28</code></td><td>Procesador de anotaciones usado por Room.</td></tr>
+      <tr><td>Compose BOM</td><td><code>2026.02.01</code></td><td>Fija las versiones de las librerías Jetpack Compose.</td></tr>
+      <tr><td>Room</td><td><code>2.8.5</code></td><td><code>room-runtime</code>, <code>room-ktx</code> y <code>room-compiler</code>.</td></tr>
+      <tr><td>Retrofit</td><td><code>2.11.0</code></td><td>Cliente HTTP y convertidor Gson.</td></tr>
+      <tr><td>OkHttp</td><td><code>4.12.0</code></td><td>Transporte HTTP subyacente y <code>mockwebserver</code> en pruebas.</td></tr>
+      <tr><td>Coroutines</td><td><code>1.9.0</code></td><td>Operaciones asíncronas (<code>viewModelScope</code>, <code>Dispatchers.IO</code>).</td></tr>
+      <tr><td>Navigation Compose</td><td><code>2.8.9</code></td><td><code>NavHost</code> raíz y gráfos anidados de cada módulo.</td></tr>
+      <tr><td>WorkManager</td><td><code>2.10.0</code></td><td>Recordatorio diario del módulo de bienestar.</td></tr>
+      <tr><td>JUnit</td><td><code>4.13.2</code></td><td>Pruebas unitarias JVM.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2.2 Configuración real del módulo <code>:app</code></h2>
+  <table>
+    <thead><tr><th style="width:38%">Clave</th><th>Valor</th></tr></thead>
+    <tbody>
+      <tr><td>Módulos Gradle</td><td>Uno solo: <code>:app</code> (incluido desde <code>settings.gradle.kts</code>).</td></tr>
+      <tr><td>Lenguaje / UI</td><td>Kotlin + Jetpack Compose (sin layouts XML para las pantallas).</td></tr>
+      <tr><td><code>namespace</code></td><td><code>com.example.limpio_moviles</code></td></tr>
+      <tr><td><code>applicationId</code></td><td><code>com.example.limpio_moviles</code></td></tr>
+      <tr><td><code>compileSdk</code></td><td><code>37</code> (declarado como <code>release(37)</code>).</td></tr>
+      <tr><td><code>minSdk</code></td><td><code>33</code></td></tr>
+      <tr><td><code>targetSdk</code></td><td><code>37</code></td></tr>
+      <tr><td><code>versionCode</code> / <code>versionName</code></td><td><code>1</code> / <code>1.0</code></td></tr>
+      <tr><td>Inyección de dependencias</td><td>Manual, desde <code>LemacApplication.kt</code>. No hay Hilt, Koin ni Dagger.</td></tr>
+      <tr><td>Product flavors</td><td>No hay product flavors; solo se definen los tipos de build estándar <code>debug</code> y <code>release</code>.</td></tr>
+      <tr><td>URL de la API</td><td><code>BuildConfig.API_BASE_URL</code>, generado desde <code>api.base.url</code> de <code>local.properties</code>; valor por defecto <code>http://10.0.2.2:8000/</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2.3 Backend: Python y dependencias</h2>
+  <table>
+    <thead><tr><th style="width:34%">Paquete / requisito</th><th>Restricci&oacute;n declarada en <code>backend/pyproject.toml</code> (Python) y <code>backend/requirements.txt</code> (paquetes)</th></tr></thead>
+    <tbody>
+      <tr><td>Python</td><td><code>&gt;=3.11</code> (<code>requires-python</code> en <code>backend/pyproject.toml</code>)</td></tr>
+      <tr><td>FastAPI</td><td><code>fastapi&gt;=0.115,&lt;1</code></td></tr>
+      <tr><td>Uvicorn</td><td><code>uvicorn[standard]&gt;=0.30,&lt;1</code></td></tr>
+      <tr><td>SQLAlchemy</td><td><code>sqlalchemy&gt;=2.0,&lt;3</code></td></tr>
+      <tr><td>Psycopg</td><td><code>psycopg[binary]&gt;=3.2,&lt;4</code></td></tr>
+      <tr><td>Pydantic / Pydantic Settings</td><td><code>pydantic&gt;=2.9,&lt;3</code> / <code>pydantic-settings&gt;=2.6,&lt;3</code></td></tr>
+      <tr><td>PyJWT</td><td><code>pyjwt&gt;=2.9,&lt;3</code></td></tr>
+      <tr><td>HTTPX</td><td><code>httpx&gt;=0.27,&lt;1</code></td></tr>
+      <tr><td>Pytest</td><td><code>pytest&gt;=8.3,&lt;10</code></td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn">
+    <b>No dar por supuesto lo que no está</b>
+    En el repositorio no hay Hilt/Koin/Dagger, no hay flavors de producto y no hay un segundo módulo Gradle.
+    Si una explicación habla de «inyección automática» o de «variantes de app», no corresponde a este proyecto.
+  </div>
+  <p class="footer-note">Fuentes: <code>gradle/libs.versions.toml</code>, <code>app/build.gradle.kts</code>, <code>backend/pyproject.toml</code>, <code>backend/requirements.txt</code>, <code>README.md</code>.</p>
+</section>
+
+<!-- ============================ 3 ============================ -->
+<section>
+  <h1>3. Arquitectura por capas</h1>
+  <p>
+    La app sigue un patrón habitual en Android: <b>interfaz → ViewModel → repositorio → fuente de datos</b>.
+    La diferencia importante aquí es que la «fuente de datos» puede ser local (Room, SharedPreferences) o
+    remota (Retrofit contra FastAPI), y que el contenedor <code>LemacApplication</code> crea los objetos que
+    se comparten en todo el proceso.
+  </p>
+
+  <h2>3.1 Vista de capas</h2>
+  <pre class="ascii">┌──────────────────────────────────────────────────────────────────────────┐
+│ 1. CAPA DE INTERFAZ (Jetpack Compose / Material 3)                       │
+│    MainActivity -&gt; LemacTheme -&gt; UnifiedApp                              │
+│    PortalScreen | pantallas bienestar | pantallas gestión                 │
+└───────────────────────────────┬──────────────────────────────────────────┘
+                                │ eventos del usuario / estados observados
+┌───────────────────────────────▼──────────────────────────────────────────┐
+│ 2. CAPA DE NAVEGACIÓN                                                    │
+│    NavHost raíz ("portal") + NavController de bienestar y de gestión     │
+└───────────────────────────────┬──────────────────────────────────────────┘
+                                │ viewModel(factory)
+┌───────────────────────────────▼──────────────────────────────────────────┐
+│ 3. CAPA DE VIEWMODEL                                                     │
+│    RegistroViewModel | SesionViewModel | DocumentosViewModel | ...      │
+│    DocumentosRemotosViewModel (StateFlow: Cargando / Datos / Error)      │
+└───────────────────────────────┬──────────────────────────────────────────┘
+                                │ llamadas suspend / Result
+┌───────────────────────────────▼──────────────────────────────────────────┐
+│ 4. CAPA DE REPOSITORIO                                                   │
+│    RegistroRepository | PerfilRepository | DocumentoRepository | ...     │
+│    DocumentosRemotosRepository (Dispatchers.IO)                          │
+└──────────────┬──────────────────────────────────┬────────────────────────┘
+               │ local                            │ remoto
+┌──────────────▼───────────────┐   ┌──────────────▼────────────────────────┐
+│ 5a. DATOS LOCALES            │   │ 5b. DATOS REMOTOS                     │
+│ Room: lemac_datalab.db       │   │ FakeLemacApi (700 ms simulados)       │
+│ Room: gestion_documental.db  │   │ Retrofit + Gson + OkHttp (10 s)       │
+│ SharedPreferences perfil_lemac│   │ @GET(ApiConfig.ENDPOINT_DOCUMENTOS)   │
+│ WorkManager recordatorio     │   │ BuildConfig.API_BASE_URL              │
+└──────────────┬───────────────┘   └──────────────┬────────────────────────┘
+               │                                  │ HTTP
+               │                    ┌─────────────▼────────────────────────┐
+               │                    │ 6. BACKEND FUERA DEL DISPOSITIVO      │
+               │                    │ FastAPI -&gt; SQLAlchemy -&gt; PostgreSQL  │
+               │                    │ contenedor limpio_postgres           │
+               │                    └──────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────┐
+│ CONTENEDOR TRANSVERSAL: LemacApplication.kt                              │
+│ crea: database, gestionDatabase, repositorios, canales de notificación   │
+│ y siembra tolerante a fallos de los datos demo de gestión                │
+└──────────────────────────────────────────────────────────────────────────┘</pre>
+
+  <h2>3.2 Qué hace cada capa</h2>
+  <table>
+    <thead><tr><th style="width:26%">Capa</th><th style="width:34%">Archivos representativos</th><th>Responsabilidad</th></tr></thead>
+    <tbody>
+      <tr><td>Interfaz</td><td><code>ui/screens/</code>, <code>ui/components/</code>, <code>ui/theme/</code></td><td>Dibujar pantallas, recibir clics y mostrar estados. No contiene lógica de negocio.</td></tr>
+      <tr><td>Navegación</td><td><code>navigation/UnifiedApp.kt</code>, <code>navigation/AppNavigation.kt</code> de cada dominio</td><td>Decidir qué pantalla se muestra y pasar parámetros de ruta (por ejemplo <code>ambito</code> e <code>id</code>).</td></tr>
+      <tr><td>ViewModel</td><td><code>viewmodel/RegistroViewModel.kt</code>, <code>viewmodel/DocumentosRemotosViewModel.kt</code></td><td>Mantener el estado de la pantalla sobreviviendo a rotaciones y lanzar corrutinas.</td></tr>
+      <tr><td>Repositorio</td><td><code>data/repository/</code> de ambos paquetes</td><td>Unificar Several fuentes de datos, mapear entidades a modelos y devolver <code>Result</code>.</td></tr>
+      <tr><td>Datos locales</td><td><code>data/local/</code>, SharedPreferences, WorkManager</td><td>Persistir registros, perfil, recordatorio y datos de gestión sin depender de la red.</td></tr>
+      <tr><td>Datos remotos</td><td><code>data/remote/</code> de gestión; <code>LemacApi.kt</code> de bienestar</td><td>Definir DTOs, servicios HTTP y la configuración de red.</td></tr>
+      <tr><td>Contenedor</td><td><code>LemacApplication.kt</code></td><td>Crear una sola instancia de cada dependencia mediante <code>lazy</code>.</td></tr>
+      <tr><td>Backend</td><td><code>backend/app/</code></td><td>Exponer REST, aplicar RBAC y persistir documentos en PostgreSQL.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3.3 Principios que se pueden comprobar en el código</h2>
+  <ul>
+    <li><b>Separación de responsabilidades:</b> las pantallas no escriben directamente en Room; pasan por ViewModel y repositorio.</li>
+    <li><b>Estado observable:</b> la vista reacciona a estados (por ejemplo <code>Cargando</code>, <code>Datos</code>, <code>Error</code>) en lugar de leer la red de forma síncrona.</li>
+    <li><b>Trabajo fuera del hilo principal:</b> el repositorio remoto usa <code>Dispatchers.IO</code>.</li>
+    <li><b>Creación centralizada:</b> los repositorios se construyen en <code>LemacApplication</code>, no en cada pantalla.</li>
+    <li><b>Contrato estable:</b> los alias <code>camelCase</code> de Pydantic coinciden con los campos del DTO Android.</li>
+  </ul>
+  <div class="callout tip">
+    <b>Forma rápida de verificarlo</b>
+    Abra <code>app/src/main/java/com/example/limpio_moviles/MainActivity.kt</code>, siga hasta
+    <code>navigation/UnifiedApp.kt</code> y después hasta los dos <code>AppNavigation.kt</code>. En ese
+    recorrido aparecen, en orden, las capas 1, 2 y 3 del diagrama anterior.
+  </div>
+  <p class="footer-note">Fuentes: <code>README.md</code>, <code>docs/INTEGRACION.md</code>, <code>docs/INTEGRACION_API_IT3.md</code>.</p>
+</section>
+
+<!-- ============================ 4 ============================ -->
+<section>
+  <h1>4. App unificada: portal y dos módulos</h1>
+  <p>
+    La decisión de entrega fue <b>una sola app</b> con un portal de entrada. El punto de arranque es
+    <code>MainActivity</code>, una <code>ComponentActivity</code> que aplica <code>LemacTheme</code> y llama a
+    <code>UnifiedApp()</code>. Desde ahí se monta el <code>NavHost</code> raíz, que empieza en la ruta
+    <code>portal</code>.
+  </p>
+
+  <h2>4.1 Árbol de navegación</h2>
+  <pre class="ascii">MainActivity (ComponentActivity)
+   │
+   └─ setContent { LemacTheme { UnifiedApp() } }
+         │
+         └─ NavHost raíz  (startDestination = "portal")
+               │
+               ├─ ruta "portal" ──────────&gt; PortalScreen
+               │                              ├─ "bienestar" -&gt; nav.navigate("bienestar")
+               │                              └─ "gestion"   -&gt; nav.navigate("gestion")
+               │
+               ├─ ruta "bienestar" ────────&gt; LemacApp()
+               │                              └─ NavController propio (grado de bienestar)
+               │
+               └─ ruta "gestion" ──────────&gt; GestionTheme { GestionApp() }
+                                              └─ NavController propio (grado de gestión)</pre>
+
+  <h2>4.2 Por qué hay navegación anidada</h2>
+  <p>
+    Cada dominio tiene su propio <code>rememberNavController()</code> y su propio <code>NavHost</code>. Esto
+    permite que el módulo de bienestar decida si empieza en <code>onboarding</code> o en <code>home</code>
+    según el perfil guardado, y que el módulo de gestión empiece siempre en <code>splash</code> y continúe
+    hacia <code>login</code> o <code>home</code> según la sesión. El portal solo elige qué grafo se monta; no
+    conoce las pantallas internas de cada dominio.
+  </p>
+  <table>
+    <thead><tr><th style="width:24%">Módulo</th><th style="width:38%">Rutas reales</th><th>Inicio del grafo</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>Lemac DataLab</b><br><code>com.example.limpio_moviles</code></td>
+        <td><code>onboarding</code>, <code>home</code>, <code>registro/{ambito}?id=</code>, <code>historial</code>, <code>resumen</code>, <code>ajustes</code></td>
+        <td><code>onboarding</code> si el alias de perfil está vacío; si no, <code>home</code>.</td>
+      </tr>
+      <tr>
+        <td><b>Gestión Documental RR.HH.</b><br><code>com.example.gestiondocumental</code></td>
+        <td><code>splash</code>, <code>login</code>, <code>home</code>, <code>documentos</code>, <code>documentos_api</code>, <code>detalle</code>, <code>bandeja</code>, <code>auditoria</code>, <code>usuarios</code>, <code>reportes</code></td>
+        <td><code>splash</code>; luego <code>home</code> si hay sesión o <code>login</code> si no la hay.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>4.3 Temas y contenedor compartido</h2>
+  <ul>
+    <li><code>LemacTheme</code> se aplica en <code>MainActivity</code> a toda la app; el módulo de bienestar lo hereda y no lo vuelve a aplicar.</li>
+    <li><code>GestionTheme</code> se aplica solo al entrar en la ruta <code>gestion</code>, dentro de <code>UnifiedApp</code>.</li>
+    <li>Ambos módulos obtienen sus dependencias del mismo objeto <code>LemacApplication</code> a través del contexto de la aplicación.</li>
+  </ul>
+
+  <h2>4.4 Lo que la app unificada no es</h2>
+  <table>
+    <thead><tr><th style="width:50%">Idea equivocada frecuente</th><th>Realidad verificable</th></tr></thead>
+    <tbody>
+      <tr><td>Dos apps instaladas o dos <code>applicationId</code>.</td><td>Una sola app: <code>com.example.limpio_moviles</code>.</td></tr>
+      <tr><td>Dos clases <code>Application</code>.</td><td>Solo <code>LemacApplication</code>, con dependencias de los dos dominios.</td></tr>
+      <tr><td>Dos módulos Gradle.</td><td>Un solo módulo <code>:app</code>; los dominios son paquetes Kotlin.</td></tr>
+      <tr><td>Un único <code>NavController</code> para todo.</td><td>Uno en el portal y uno por cada módulo, con rutas independientes.</td></tr>
+    </tbody>
+  </table>
+  <p class="footer-note">Fuentes: <code>docs/INTEGRACION.md</code>, <code>app/src/main/java/com/example/limpio_moviles/navigation/UnifiedApp.kt</code>, archivos <code>navigation/</code> de ambos paquetes.</p>
+</section>
+
+<!-- ============================ 5 ============================ -->
+<section>
+  <h1>5. Estructura real de carpetas</h1>
+  <p>
+    El árbol siguiente resume los archivos que existen realmente. Se han agrupado algunos nombres con
+    <code>...</code> para que el mapa sea legible; las rutas de las carpetas son las del repositorio.
+  </p>
+  <pre>limpio_model/
+├─ settings.gradle.kts                 # incluye el único módulo :app
+├─ build.gradle.kts                    # configuración raíz de Gradle
+├─ gradle/libs.versions.toml           # catálogo central de versiones
+├─ gradlew                             # wrapper de Gradle (comandos ./gradlew)
+├─ local.properties                    # sdk.dir, api.base.url y firma (no versionado)
+├─ app/
+│  ├─ build.gradle.kts                 # namespace, applicationId, SDK, BuildConfig
+│  ├─ src/main/AndroidManifest.xml     # permisos, tema, FileProvider, backup, red
+│  ├─ src/main/res/
+│  │  ├─ xml/network_security_config.xml
+│  │  ├─ xml/backup_rules.xml
+│  │  ├─ xml/data_extraction_rules.xml
+│  │  ├─ xml/file_paths.xml
+│  │  └─ values/, drawable/, mipmap-*/
+│  ├─ src/main/java/com/example/limpio_moviles/          # DOMINIO BIENESTAR
+│  │  ├─ MainActivity.kt
+│  │  ├─ LemacApplication.kt            # contenedor manual de TODA la app
+│  │  ├─ navigation/UnifiedApp.kt       # NavHost raíz (portal)
+│  │  ├─ navigation/AppNavigation.kt    # LemacApp() y sus rutas
+│  │  ├─ model/Ambito.kt, Catalogos.kt, RegistroValidator.kt,
+│  │  │  ResumenCalculator.kt, RegistroUiState.kt, PerfilUiState.kt, ...
+│  │  ├─ data/local/LemacDatabase.kt, RegistroEntity.kt, RegistroDao.kt,
+│  │  │  RegistroCsvExporter.kt
+│  │  ├─ data/remote/LemacApi.kt        # FakeLemacApi (700 ms simulados)
+│  │  ├─ data/repository/RegistroRepository.kt, PerfilRepository*.kt
+│  │  ├─ viewmodel/RegistroViewModel.kt
+│  │  ├─ ui/screens/PortalScreen.kt, OnboardingScreen.kt, HomeScreen.kt,
+│  │  │  RegistroScreen.kt, HistorialScreen.kt, ResumenScreen.kt,
+│  │  │  AjustesScreen.kt
+│  │  ├─ ui/components/, ui/theme/, ui/util/
+│  │  └─ util/RecordatorioWorker.kt, NotificacionHelper.kt,
+│  │     FotoStorage.kt, FotoPerfilStorage.kt, ExportadorArchivo.kt, ...
+│  ├─ src/main/java/com/example/gestiondocumental/       # DOMINIO GESTIÓN
+│  │  ├─ navigation/AppNavigation.kt    # GestionApp() y sus rutas
+│  │  ├─ model/Permisos.kt, FlujoModificacion.kt, Entidades.kt,
+│  │  │  Enums.kt, Validadores.kt, Reportes.kt
+│  │  ├─ data/local/GestionDatabase.kt, Entidades.kt, Daos.kt,
+│  │  │  Sembrador.kt, Mappers.kt
+│  │  ├─ data/remote/ApiConfig.kt, DocumentosApiService.kt,
+│  │  │  DocumentoDto.kt, RedDocumentos.kt
+│  │  ├─ data/repository/Repositorios.kt, DocumentosRemotosRepository.kt
+│  │  ├─ viewmodel/SesionViewModel.kt, DocumentosViewModel.kt,
+│  │  │  DocumentosRemotosViewModel.kt, AuditoriaViewModel.kt,
+│  │  │  UsuariosViewModel.kt, Fabrica.kt
+│  │  ├─ ui/screens/SplashScreen.kt, LoginScreen.kt, HomeScreen.kt,
+│  │  │  DocumentosScreen.kt, DocumentosRemotosScreen.kt,
+│  │  │  DetalleDocumentoScreen.kt, BandejaAprobacionScreen.kt,
+│  │  │  AuditoriaScreen.kt, UsuariosScreen.kt, ReportesScreen.kt
+│  │  └─ ui/components/, ui/theme/, util/
+│  ├─ src/test/java/...                 # 104 pruebas JVM (33 + 71)
+│  └─ src/androidTest/java/...          # 9 pruebas instrumentadas (compilan)
+├─ backend/
+│  ├─ docker-compose.yml               # contenedor limpio_postgres (PostgreSQL 17)
+│  ├─ requirements.txt                 # dependencias Python
+│  ├─ app/main.py                      # lifespan, CORS, 400, /health
+│  ├─ app/config.py, database.py, models.py, schemas.py
+│  ├─ app/security.py, dependencies.py, seed.py
+│  ├─ app/routers/auth.py, app/routers/documentos.py
+│  ├─ db/schema.sql, db/seed.sql        # alternativa SQL del esquema y datos
+│  └─ tests/test_smoke.py               # 4 pruebas de humo
+├─ tools/mock_api/server.py, documentos.json, README.md   # contrato de referencia
+└─ docs/
+   ├─ BACKEND_FASTAPI_POSTGRES.md, GUIA_ESTUDIO.md, INTEGRACION.md,
+   ├─ INTEGRACION_API_IT3.md, NOTAS_TECNICAS.md, DISERTACION.md, ...
+   └─ informes y guías en HTML/PDF (entre ellos este informe)</pre>
+
+  <h2>5.1 Convenciones para leer el árbol</h2>
+  <table>
+    <thead><tr><th style="width:32%">Convención</th><th>Significado</th></tr></thead>
+    <tbody>
+      <tr><td><code>com.example.limpio_moviles</code></td><td>Dominio de bienestar y, además, raíz de la app y contenedor compartido.</td></tr>
+      <tr><td><code>com.example.gestiondocumental</code></td><td>Dominio documental: otro paquete Kotlin del mismo APK.</td></tr>
+      <tr><td><code>data/local/</code></td><td>Persistencia en el dispositivo (Room, exportador CSV, sembrador).</td></tr>
+      <tr><td><code>data/remote/</code></td><td>Contratos HTTP (DTOs, servicios, configuración de la URL base).</td></tr>
+      <tr><td><code>ui/screens/</code> y <code>ui/components/</code></td><td>Pantallas completas y piezas reutilizables de Compose, respectivamente.</td></tr>
+      <tr><td><code>src/test/</code> frente a <code>src/androidTest/</code></td><td>Pruebas que corren en la JVM frente a pruebas que necesitan un dispositivo o emulador.</td></tr>
+      <tr><td><code>backend/app/</code></td><td>Código Python del servidor; <code>backend/db/</code> contiene el SQL equivalente.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout info">
+    <b>Una pista útil</b>
+    Si busca dónde «nace» una dependencia, empiece por <code>LemacApplication.kt</code>. Si busca dónde se
+    «muestra», empiece por <code>ui/screens/</code>. Si busca dónde se «guarda», empiece por <code>data/local/</code>.
+  </div>
+  <p class="footer-note">Fuentes: árbol real del repositorio y <code>docs/GUIA_ESTUDIO.md</code>.</p>
+</section>
+
+<!-- ============================ 6 ============================ -->
+<section>
+  <h1>6. Capa de datos: dos bases Room</h1>
+  <p>
+    Cada dominio tiene su propia base de datos Room y su propio DAO. No comparten tablas: el portal solo
+    decide qué dominio se abre, y <code>LemacApplication</code> mantiene una instancia <code>lazy</code> de
+    cada base.
+  </p>
+
+  <h2>6.1 Comparación de las dos bases</h2>
+  <table>
+    <thead><tr><th style="width:28%">Característica</th><th style="width:36%">Bienestar (Lemac DataLab)</th><th>Gestión Documental RR.HH.</th></tr></thead>
+    <tbody>
+      <tr><td>Nombre del archivo</td><td><code>lemac_datalab.db</code></td><td><code>gestion_documental.db</code></td></tr>
+      <tr><td>Clase Room</td><td><code>LemacDatabase</code></td><td><code>GestionDatabase</code></td></tr>
+      <tr><td>Versión</td><td><code>1</code></td><td><code>2</code></td></tr>
+      <tr><td>Tablas</td><td><code>registros</code> (una tabla).</td><td><code>usuarios</code>, <code>documentos</code>, <code>versiones</code>, <code>solicitudes</code>, <code>auditoria</code>, <code>dependencias</code>.</td></tr>
+      <tr><td>Acceso</td><td><code>RegistroDao</code></td><td>Un DAO por tabla (usuario, documento, versión, solicitud, auditoría y dependencia).</td></tr>
+      <tr><td>Migración</td><td>No aplica en la versión 1.</td><td><code>MIGRATION_1_2</code> añade <code>archivoNombre</code> a <code>documentos</code> y <code>observacion</code> a <code>solicitudes</code>.</td></tr>
+      <tr><td>Datos iniciales</td><td>Perfil desde SharedPreferences; sin sembrador de registros.</td><td>Siembra transaccional y convergente: 7 usuarios, 6 documentos, 4 dependencias, 7 versiones, 1 solicitud y 1 auditoría <code>SEED</code>.</td></tr>
+      <tr><td>Sincronización</td><td><code>FakeLemacApi</code>: retardo simulado de 700 ms.</td><td>Consulta remota de documentos vía Retrofit; persistencia local separada.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>6.2 Tabla <code>registros</code> (11 campos)</h2>
+  <table>
+    <thead><tr><th style="width:26%">Campo</th><th style="width:16%">Tipo Kotlin</th><th>Significado</th></tr></thead>
+    <tbody>
+      <tr><td><code>id</code></td><td><code>Int</code></td><td>Clave primaria autogenerada.</td></tr>
+      <tr><td><code>usuarioAlias</code></td><td><code>String</code></td><td>Alias del usuario elegido en el onboarding.</td></tr>
+      <tr><td><code>ambito</code></td><td><code>String</code></td><td>Uno de los cuatro ámbitos: <code>NEURODESARROLLO</code>, <code>DBT</code>, <code>ANIMO</code>, <code>ADICCIONES</code>.</td></tr>
+      <tr><td><code>tipo</code></td><td><code>String</code></td><td>Tipo de registro dentro del ámbito.</td></tr>
+      <tr><td><code>intensidad</code></td><td><code>Int</code></td><td>Valor numérico de intensidad.</td></tr>
+      <tr><td><code>contexto</code></td><td><code>String</code></td><td>Contexto libre (por defecto vacío).</td></tr>
+      <tr><td><code>estrategia</code></td><td><code>String</code></td><td>Estrategia asociada (por defecto vacía).</td></tr>
+      <tr><td><code>nota</code></td><td><code>String</code></td><td>Nota libre (por defecto vacía).</td></tr>
+      <tr><td><code>estadoObjetivo</code></td><td><code>String</code></td><td>Estado del objetivo (por defecto vacío).</td></tr>
+      <tr><td><code>fechaHora</code></td><td><code>Long</code></td><td>Instante del registro.</td></tr>
+      <tr><td><code>sincronizado</code></td><td><code>Boolean</code></td><td>Marca si la sincronización simulada ya se realizó; por defecto <code>false</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>6.3 Tablas de gestión documental</h2>
+  <table>
+    <thead><tr><th style="width:22%">Tabla</th><th>Campos principales (según <code>data/local/Entidades.kt</code>)</th></tr></thead>
+    <tbody>
+      <tr><td><code>usuarios</code></td><td><code>id</code>, <code>rut</code>, <code>nombre</code>, <code>correo</code>, <code>rol</code>, <code>dependencia</code>, <code>tipoContrato</code>, <code>activo</code>, <code>clave</code>.</td></tr>
+      <tr><td><code>documentos</code></td><td><code>id</code>, <code>usuarioId</code>, <code>propietario</code>, <code>categoria</code>, <code>titulo</code>, <code>estado</code>, <code>versionActual</code>, <code>fechaVencimiento</code>, <code>dependencia</code>, <code>archivoNombre</code> (este último añadido en v2).</td></tr>
+      <tr><td><code>versiones</code></td><td><code>id</code>, <code>documentoId</code>, <code>numeroVersion</code>, <code>autor</code>, <code>fecha</code>, <code>comentario</code>.</td></tr>
+      <tr><td><code>solicitudes</code></td><td><code>id</code>, <code>documentoId</code>, <code>documentoTitulo</code>, <code>solicitante</code>, <code>tipoCambio</code>, <code>datosPropuestos</code>, <code>estado</code>, <code>revisor</code>, <code>motivoRechazo</code>, <code>fecha</code>, <code>observacion</code> (añadido en v2).</td></tr>
+      <tr><td><code>auditoria</code></td><td><code>id</code>, <code>usuario</code>, <code>fechaHora</code>, <code>entidad</code>, <code>accion</code>, <code>detalle</code>, <code>resultado</code>.</td></tr>
+      <tr><td><code>dependencias</code></td><td><code>id</code>, <code>nombre</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>6.4 Servicios auxiliares de la capa de datos</h2>
+  <table>
+    <thead><tr><th style="width:34%">Servicio</th><th>Dónde vive / qué hace</th></tr></thead>
+    <tbody>
+      <tr><td>Perfil</td><td><code>SharedPreferences</code> con nombre <code>perfil_lemac</code>; gestionado por <code>PerfilRepositorySharedPreferences</code>.</td></tr>
+      <tr><td>Recordatorio diario</td><td>WorkManager con el trabajo <code>recordatorio_diario_lemac</code> y su canal de notificación.</td></tr>
+      <tr><td>Exportación CSV</td><td><code>RegistroCsvExporter</code> + Storage Access Framework (SAF) para elegir dónde guardar el archivo.</td></tr>
+      <tr><td>Foto de perfil</td><td>Contrato <code>TakePicture</code> + <code>FileProvider</code> + corrección EXIF; <b>sin permiso CAMERA</b>.</td></tr>
+      <tr><td>Reglas de backup</td><td>Incluyen Room y SharedPreferences; excluyen <code>gestion_documental.db</code>, <code>files/documentos</code> y <code>files/perfil.png</code>.</td></tr>
+    </tbody>
+  </table>
+  <p class="footer-note">Fuentes: <code>LemacDatabase.kt</code>, <code>RegistroEntity.kt</code>, <code>GestionDatabase.kt</code>, <code>data/local/Entidades.kt</code>, <code>docs/NOTAS_TECNICAS.md</code>.</p>
+</section>
+
+<!-- ============================ 7 ============================ -->
+<section>
+  <h1>7. Backend FastAPI + PostgreSQL</h1>
+  <p>
+    El módulo de gestión tiene una vista «Documentos en línea» que consume un backend real escrito en
+    Python. El servidor está en <code>backend/</code> y se apoya en un contenedor Docker de PostgreSQL 17
+    llamado <code>limpio_postgres</code>, con la base <code>limpio_documentos</code> publicada en el puerto
+    de host <code>5432</code>.
+  </p>
+
+  <h2>7.1 Vista general del backend</h2>
+  <pre class="ascii">                     ┌──────────────────────────────────────────────┐
+                     │ CLIENTE ANDROID                              │
+                     │ DocumentosRemotosScreen -&gt; ViewModel         │
+                     │ -&gt; Repository -&gt; Retrofit/Gson/OkHttp        │
+                     └────────────────────┬─────────────────────────┘
+                                          │ HTTP GET /documentos
+                                          │ (10 s de timeout, Bearer opcional)
+                     ┌────────────────────▼─────────────────────────┐
+                     │ FASTAPI  (backend/app/main.py)               │
+                     │ lifespan -&gt; inicializar_base()               │
+                     │ CORS | manejador 400 | /health | /docs       │
+                     └───────┬─────────────────────────┬────────────┘
+                             │                         │
+             ┌───────────────▼──────────┐   ┌──────────▼────────────────────┐
+             │ ROUTERS                  │   │ SEGURIDAD                     │
+             │ auth.py: POST /auth/login│   │ security.py: PBKDF2 200000    │
+             │ documentos.py: CRUD GET  │   │ + JWT HS256                   │
+             │ y mutaciones con RBAC    │   │ dependencies.py: Bearer + RBAC│
+             └───────────────┬──────────┘   └──────────┬────────────────────┘
+                             │                         │
+             ┌───────────────▼──────────┐              │
+             │ SCHEMAS (Pydantic)       │              │
+             │ alias camelCase = DTO    │              │
+             │ Android; extra prohibido │              │
+             └───────────────┬──────────┘              │
+                             │                         │
+             ┌───────────────▼──────────────────────────▼────────────┐
+             │ SQLAlchemy: database.py (motor/sesión) + models.py    │
+             │ tablas usuarios y documentos                          │
+             └────────────────────────┬──────────────────────────────┘
+                                      │
+             ┌────────────────────────▼──────────────────────────────┐
+             │ PostgreSQL 17 (contenedor limpio_postgres)            │
+             │ base: limpio_documentos ; host: puerto 5432           │
+             │ seed idempotente: seed.py &lt;- documentos.json          │
+             └───────────────────────────────────────────────────────┘</pre>
+
+  <h2>7.2 Archivos del servidor y responsabilidad</h2>
+  <table>
+    <thead><tr><th style="width:34%">Archivo</th><th>Responsabilidad</th></tr></thead>
+    <tbody>
+      <tr><td><code>app/main.py</code></td><td>Crea la aplicación FastAPI; registra routers, CORS, el manejador de validación (HTTP 400), <code>/health</code> y el <code>lifespan</code> de inicialización.</td></tr>
+      <tr><td><code>app/config.py</code></td><td>Lee la configuración del entorno (sin secretos reales escritos en el código).</td></tr>
+      <tr><td><code>app/database.py</code></td><td>Motor y sesión de SQLAlchemy.</td></tr>
+      <tr><td><code>app/models.py</code></td><td>Modelos ORM <code>Usuario</code> y <code>Documento</code>.</td></tr>
+      <tr><td><code>app/schemas.py</code></td><td>Contratos Pydantic con alias <code>camelCase</code> equivalentes a <code>DocumentoDto.kt</code>.</td></tr>
+      <tr><td><code>app/security.py</code></td><td>PBKDF2 de 200 000 iteraciones para claves y JWT HS256 para tokens.</td></tr>
+      <tr><td><code>app/dependencies.py</code></td><td>Lectura del Bearer y comprobación de rol (RBAC) en el servidor.</td></tr>
+      <tr><td><code>app/seed.py</code></td><td>Siembra idempotente y transaccional desde <code>tools/mock_api/documentos.json</code>.</td></tr>
+      <tr><td><code>app/routers/auth.py</code></td><td><code>POST /auth/login</code>.</td></tr>
+      <tr><td><code>app/routers/documentos.py</code></td><td><code>GET/POST /documentos</code> y <code>GET/PUT/DELETE /documentos/{id}</code>.</td></tr>
+      <tr><td><code>db/schema.sql</code>, <code>db/seed.sql</code></td><td>Esquema y datos en SQL, útiles como referencia y verificación.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>7.3 Endpoints y reglas de acceso</h2>
+  <table>
+    <thead><tr><th style="width:14%">Método</th><th style="width:30%">Ruta</th><th style="width:22%">Acceso</th><th>Resultado</th></tr></thead>
+    <tbody>
+      <tr><td><code>GET</code></td><td><code>/documentos</code></td><td>Público (Bearer opcional)</td><td>Lista de documentos; es el endpoint que consume la app.</td></tr>
+      <tr><td><code>GET</code></td><td><code>/documentos/{id}</code></td><td>Público (Bearer opcional)</td><td>Un documento o 404 si no existe.</td></tr>
+      <tr><td><code>POST</code></td><td><code>/documentos</code></td><td>Solo rol <code>admin</code></td><td>201 con el documento creado.</td></tr>
+      <tr><td><code>PUT</code></td><td><code>/documentos/{id}</code></td><td>Solo rol <code>admin</code></td><td>200 con el documento reemplazado; 404 si no existe.</td></tr>
+      <tr><td><code>DELETE</code></td><td><code>/documentos/{id}</code></td><td>Solo rol <code>admin</code></td><td>204 sin cuerpo; 404 si no existe.</td></tr>
+      <tr><td><code>POST</code></td><td><code>/auth/login</code></td><td>Público</td><td>Token Bearer, rol y usuario.</td></tr>
+      <tr><td><code>GET</code></td><td><code>/health</code></td><td>Público</td><td>Comprobación rápida de que el servidor responde.</td></tr>
+      <tr><td><code>GET</code></td><td><code>/docs</code></td><td>Público</td><td>Swagger UI / OpenAPI.</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th style="width:16%">Código</th><th>Qué significa en este backend</th></tr></thead>
+    <tbody>
+      <tr><td><code>400</code></td><td>Validación Pydantic fallida (por ejemplo, una fecha con formato incorrecto).</td></tr>
+      <tr><td><code>401</code></td><td>Token ausente, inválido o expirado en una operación protegida.</td></tr>
+      <tr><td><code>403</code></td><td>El usuario está autenticado pero su rol no permite la operación; un <code>cliente</code> recibe 403 al escribir.</td></tr>
+      <tr><td><code>404</code></td><td>El documento solicitado no existe.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>7.4 Contrato y configuración de red</h2>
+  <ul>
+    <li>Los alias <code>camelCase</code> de los esquemas Pydantic coinciden con los campos del DTO Android: <code>usuarioId</code>, <code>versionActual</code>, <code>fechaVencimiento</code> y <code>archivoNombre</code>, entre otros.</li>
+    <li>La URL base de Android se obtiene de <code>BuildConfig.API_BASE_URL</code>, generado desde <code>api.base.url</code> en <code>local.properties</code>. No hace falta editar <code>ApiConfig.kt</code> para cambiar de red.</li>
+    <li>El valor por defecto es <code>http://10.0.2.2:8000/</code>, pensado para el emulador.</li>
+    <li><code>network_security_config.xml</code> permite cleartext solo para <code>10.0.2.2</code>, <code>localhost</code> y <code>127.0.0.1</code>; la configuración base permanece con cleartext desactivado.</li>
+    <li>Para un dispositivo por USB se puede usar <code>adb reverse tcp:8000 tcp:8000</code> y apuntar a <code>http://127.0.0.1:8000/</code>.</li>
+  </ul>
+  <div class="callout warn">
+    <b>Alcance de la integración remota</b>
+    La pantalla «Documentos en línea» es de solo lectura (<code>GET /documentos</code>). El CRUD local sobre
+    Room sigue existiendo y no cambió su comportamiento. Los endpoints de escritura del backend existen,
+    pero no son los que usa esa pantalla.
+  </div>
+  <p class="footer-note">Fuentes: <code>docs/BACKEND_FASTAPI_POSTGRES.md</code>, <code>docs/INTEGRACION_API_IT3.md</code>, <code>backend/app/</code>.</p>
+</section>
+
+<!-- ============================ 8 ============================ -->
+<section>
+  <h1>8. Flujo extremo a extremo</h1>
+  <p>
+    Esta sección describe tres casos típicos desde que la persona toca la pantalla hasta que la
+    información llega a una base de datos local o a PostgreSQL. Son ejemplos de arquitectura: los
+    componentes detallados y sus comandos se tratan en la Parte 2.
+  </p>
+
+  <h2>8.1 Flujo A — Guardar un registro de bienestar</h2>
+  <ol>
+    <li>La persona elige un ámbito en <code>HomeScreen</code> (<code>NEURODESARROLLO</code>, <code>DBT</code>, <code>ANIMO</code> o <code>ADICCIONES</code>).</li>
+    <li>El <code>NavController</code> del módulo navega a <code>registro/{ambito}?id=</code>, con <code>id = -1</code> cuando es un registro nuevo.</li>
+    <li><code>RegistroScreen</code> muestra el formulario y valida los datos con <code>RegistroValidator</code>.</li>
+    <li>La pantalla llama al <code>RegistroViewModel</code>, que se creó con la fábrica que recibe <code>app.registroRepository</code> y <code>app.perfilRepository</code>.</li>
+    <li><code>RegistroRepository</code> escribe en <code>RegistroDao</code> de <code>lemac_datalab.db</code> y deja el registro marcado como no sincronizado.</li>
+    <li>La sincronización simulada pasa por <code>FakeLemacApi</code>, con un retardo de 700 ms; es una simulación, no una llamada real a otro servidor.</li>
+    <li><code>HistorialScreen</code> y <code>ResumenScreen</code> vuelven a leer los datos desde Room y reflejan el resultado.</li>
+  </ol>
+
+  <h2>8.2 Flujo B — Ver documentos en línea desde el backend</h2>
+  <pre class="ascii">[1] Usuario pulsa "Documentos en línea" en HomeScreen (módulo gestión)
+        │
+[2] NavController navega a la ruta "documentos_api"
+        ▼
+[3] DocumentosRemotosScreen observa vm.estado : StateFlow&lt;...UiState&gt;
+        │
+[4] DocumentosRemotosViewModel publica Cargando -&gt; llama cargar()
+        ▼
+[5] DocumentosRemotosRepository ejecuta withContext(Dispatchers.IO)
+        │  mapea DocumentoDto.aModelo(), ordena por id y devuelve Result
+        ▼
+[6] DocumentosApiService.kt: @GET(ApiConfig.ENDPOINT_DOCUMENTOS)  (ENDPOINT_DOCUMENTOS = "documentos")
+        ▼
+[7] RedDocumentos: Retrofit + GsonConverterFactory + OkHttp (10 s)
+        ▼
+[8] HTTP GET  ${API_BASE_URL}documentos
+        ▼
+[9] FastAPI: router documentos.py -&gt; schemas.py -&gt; SQLAlchemy -&gt; PostgreSQL
+        ▼
+[10] JSON -&gt; DTO -&gt; modelo -&gt; estado Datos (o Error) -&gt; Compose aplica RBAC
+     y muestra solo los documentos permitidos al rol de la sesión</pre>
+  <table>
+    <thead><tr><th style="width:30%">Estado de la UI</th><th>Qué muestra</th></tr></thead>
+    <tbody>
+      <tr><td><code>Cargando</code></td><td>Indicador mientras la corrutina espera la respuesta HTTP.</td></tr>
+      <tr><td><code>Datos</code></td><td>Lista de documentos ya mapeados y filtrados por <code>Permisos.puedeVerDocumento</code>.</td></tr>
+      <tr><td><code>Error</code></td><td>Mensaje de fallo; el repositorio convierte las excepciones en <code>Result.failure</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>8.3 Flujo C — Login y permisos</h2>
+  <ol>
+    <li><code>GestionApp()</code> arranca en <code>splash</code>; si no hay sesión, navega a <code>login</code>.</li>
+    <li><code>SesionViewModel</code> usa <code>SesionRepository</code>, que consulta <code>usuarios</code> y escribe en <code>auditoria</code> de <code>gestion_documental.db</code>.</li>
+    <li>La matriz pura de <code>model/Permisos.kt</code> decide qué puede hacer el rol dentro de la app (sin depender de Android ni de la red).</li>
+    <li>El flujo de modificación <code>model/FlujoModificacion.kt</code> (RF12) gana las solicitudes de cambio y sus estados.</li>
+    <li>En paralelo, el backend aplica su propia RBAC: las lecturas son públicas con Bearer opcional y las escrituras exigen rol <code>admin</code>.</li>
+  </ol>
+
+  <h2>8.4 Servicios que acompañan a los flujos</h2>
+  <table>
+    <thead><tr><th style="width:30%">Servicio</th><th>Cuándo interviene</th></tr></thead>
+    <tbody>
+      <tr><td>WorkManager <code>recordatorio_diario_lemac</code></td><td>Programa el recordatorio diario del módulo de bienestar; muestra notificación si el permiso fue concedido.</td></tr>
+      <tr><td>Exportación CSV con SAF</td><td>Cuando la persona pulsa «exportar» en bienestar; el destino lo elige con el selector del sistema.</td></tr>
+      <tr><td>Cámara sin permiso <code>CAMERA</code></td><td>Cuando se elige foto de perfil: contrato <code>TakePicture</code>, <code>FileProvider</code> y corrección EXIF.</td></tr>
+      <tr><td>Canales de notificación</td><td>Se crean en <code>LemacApplication.onCreate()</code>, uno por cada módulo.</td></tr>
+    </tbody>
+  </table>
+  <p class="footer-note">Fuentes: <code>docs/INTEGRACION_API_IT3.md</code>, <code>docs/INTEGRACION.md</code>, <code>docs/BACKEND_FASTAPI_POSTGRES.md</code>.</p>
+</section>
+
+<!-- ============================ 9 ============================ -->
+<section>
+  <h1>9. Seguridad y decisiones</h1>
+  <p>
+    Las decisiones de arquitectura se registraron con identificadores cortos. En la tabla siguiente se
+    recogen las que afectan a esta Parte 1. Cuando el identificador no forma parte del conjunto de IDs
+    entregado para este informe, se indica expresamente en lugar de inventarlo.
+  </p>
+
+  <h2>9.1 Registro de decisiones (ADRs)</h2>
+  <table>
+    <thead><tr><th style="width:24%">Decisión</th><th style="width:44%">Qué se decidió y por qué</th><th>ID / consecuencia</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Unificar los dos dominios en una app (Opción A)</td>
+        <td>Reemplaza la idea anterior de separarlos en dos proyectos. Entregar una sola app funcional cumple la instrucción de entrega y simplifica el traspaso.</td>
+        <td><span class="idcode">06db8960</span><br>Un APK, un portal de entrada.</td>
+      </tr>
+      <tr>
+        <td>Portal + <code>UnifiedApp</code> como navegación raíz</td>
+        <td>Un <code>NavHost</code> que empieza en <code>portal</code> y monta cada módulo con su tema y su grafo.</td>
+        <td><span class="idcode">becb5a95</span><br>Navegación anidada independiente.</td>
+      </tr>
+      <tr>
+        <td><code>LemacApplication</code> como contenedor único</td>
+        <td>No pueden existir dos <code>Application</code> en el mismo proceso; la clase expone dependencias de bienestar y de gestión.</td>
+        <td><span class="idcode">8fbda4aa</span><br>Creación <code>lazy</code> y compartida.</td>
+      </tr>
+      <tr>
+        <td>Mantener Room local y sincronización simulada</td>
+        <td>Los registros se guardan en el dispositivo y la «sincronización» se simula con <code>FakeLemacApi</code> (700 ms).</td>
+        <td><span class="idcode">4b7da69a</span><br>Funciona sin backend de bienestar.</td>
+      </tr>
+      <tr>
+        <td>Cleartext solo en una lista corta de hosts</td>
+        <td>La configuración base prohíbe tráfico sin cifrar; se permiten únicamente <code>10.0.2.2</code>, <code>localhost</code> y <code>127.0.0.1</code>.</td>
+        <td>Sin ID en el conjunto entregado.<br>Superficie de red reducida.</td>
+      </tr>
+      <tr>
+        <td>RBAC también en el backend</td>
+        <td>Lecturas públicas con Bearer opcional; escrituras solo para <code>admin</code>; <code>cliente</code> recibe 403.</td>
+        <td>Sin ID en el conjunto entregado.<br>La autoridad no depende solo del cliente.</td>
+      </tr>
+      <tr>
+        <td>APK de release firmado</td>
+        <td>La firma se configura desde <code>local.properties</code>; el APK verificado usa esquema v2 con un firmante.</td>
+        <td>Sin ID en el conjunto entregado.<br>Verificado con <code>apksigner</code>.</td>
+      </tr>
+      <tr>
+        <td>Dividir el informe en tres PDFs</td>
+        <td>Cada entrega tiene un objetivo: arquitectura, componentes con comandos y guía de estudio.</td>
+        <td><span class="idcode">40642608</span><br>Tres archivos independientes.</td>
+      </tr>
+      <tr>
+        <td>«Comando correspondiente» = comando de verificación</td>
+        <td>Se interpreta que cada componente se asocia a un comando que permite comprobarlo, no a un comando de instalación arbitrario.</td>
+        <td><span class="idcode">2437339e</span><br>Tabla de comandos en la sección 11 y en la Parte 2.</td>
+      </tr>
+      <tr>
+        <td>Generar los PDF desde HTML con LibreOffice headless</td>
+        <td>El HTML es la fuente versionable y el PDF es el resultado de la conversión.</td>
+        <td><span class="idcode">efcab81c</span><br>El PDF se genera después de cerrar el HTML.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>9.2 Tres decisiones explicadas con más detalle</h2>
+  <h3>ADR — Contenedor manual de dependencias</h3>
+  <p><b>Contexto:</b> los dos dominios necesitan repositorios, DAOs y canales de notificación, pero Android solo permite una clase <code>Application</code> por proceso.</p>
+  <p><b>Decisión:</b> <code>LemacApplication.kt</code> crea todas las instancias con <code>by lazy</code> y las expone al resto del código.</p>
+  <p><b>Consecuencias:</b> hay un único punto de creación y es fácil localizarlo; a cambio, las dependencias se escriben a mano, sin un framework de inyección.</p>
+
+  <h3>ADR — Dos bases Room separadas</h3>
+  <p><b>Contexto:</b> bienestar y gestión tienen modelos de datos distintos y no comparten entidades.</p>
+  <p><b>Decisión:</b> <code>lemac_datalab.db</code> (v1) y <code>gestion_documental.db</code> (v2) conviven en la misma app.</p>
+  <p><b>Consecuencias:</b> cada dominio evoluciona por separado; gestión ya necesitó la migración <code>1 → 2</code> para añadir dos columnas.</p>
+
+  <h3>ADR — RBAC en dos niveles</h3>
+  <p><b>Contexto:</b> la app muestra u oculta acciones según el rol, pero el cliente Android no es una fuente de autoridad fiable.</p>
+  <p><b>Decisión:</b> la matriz de <code>model/Permisos.kt</code> gobierna la interfaz y <code>dependencies.py</code> del backend exige <code>admin</code> para escribir.</p>
+  <p><b>Consecuencias:</b> un usuario <code>cliente</code> puede leer pero recibe 403 si intenta mutar documentos en el servidor.</p>
+
+  <h2>9.3 Superficie de seguridad en el manifiesto</h2>
+  <table>
+    <thead><tr><th style="width:36%">Elemento</th><th>Valor / efecto</th></tr></thead>
+    <tbody>
+      <tr><td>Permisos declarados</td><td><code>POST_NOTIFICATIONS</code> e <code>INTERNET</code>. No se declara <code>CAMERA</code>.</td></tr>
+      <tr><td><code>FileProvider</code></td><td>Autoridad <code>${applicationId}.fileprovider</code>, con rutas definidas en <code>res/xml/file_paths.xml</code>.</td></tr>
+      <tr><td>Red</td><td><code>networkSecurityConfig</code> apunta a la allowlist cleartext explicada antes.</td></tr>
+      <tr><td>Backup</td><td>Incluye Room y SharedPreferences; excluye <code>gestion_documental.db</code>, <code>files/documentos</code> y <code>files/perfil.png</code>.</td></tr>
+      <tr><td>Backend</td><td>PBKDF2 (200 000 iteraciones) + JWT HS256; credenciales y clave secretas fuera del código fuente.</td></tr>
+    </tbody>
+  </table>
+  <p class="footer-note">Fuentes: <code>docs/INTEGRACION.md</code>, <code>docs/NOTAS_TECNICAS.md</code>, <code>docs/BACKEND_FASTAPI_POSTGRES.md</code>, expediente de decisiones del proyecto.</p>
+</section>
+
+<!-- ============================ 10 ============================ -->
+<section>
+  <h1>10. Estado real de build y pruebas</h1>
+  <p>
+    Estas cifras son el estado documentado en el repositorio al <b>29 de noviembre de 2026</b>. Se
+    presentan con su alcance para no confundir «compila» con «se ejecutó en un dispositivo».
+  </p>
+  <table>
+    <thead><tr><th style="width:32%">Comprobación</th><th style="width:24%">Resultado</th><th>Detalle y alcance</th></tr></thead>
+    <tbody>
+      <tr><td>Pruebas JVM de Android</td><td><b>104/104</b></td><td>33 del módulo de bienestar y 71 del módulo de gestión. <code>ApiConfigTest</code> aporta 4 pruebas dentro del bloque de gestión.</td></tr>
+      <tr><td>Pruebas instrumentadas</td><td><b>9 compilan</b>, no ejecutadas</td><td>No había dispositivo ni conexión <code>adb</code> disponible; por eso no se puede afirmar que pasaron en un emulador.</td></tr>
+      <tr><td>Pruebas del backend</td><td><b>4/4</b></td><td><code>python -m pytest -q</code> sobre las pruebas de humo del contrato.</td></tr>
+      <tr><td>Comprobaciones HTTP</td><td><b>36/36</b></td><td>Verificación documentada de endpoints sobre uvicorn.</td></tr>
+      <tr><td>APK de release</td><td><b>Firmado y verificado</b></td><td>Firma v2 con un solo firmante; comprobación realizada con <code>apksigner</code> de build-tools <code>37.0.0</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>10.1 Cómo interpretar estos números</h2>
+  <table>
+    <thead><tr><th style="width:44%">Afirmación correcta</th><th>Afirmación que no se puede hacer</th></tr></thead>
+    <tbody>
+      <tr><td>«Las 104 pruebas JVM pasan localmente.»</td><td>«Las 9 pruebas instrumentadas pasan en dispositivo.» (Solo compilan.)</td></tr>
+      <tr><td>«El backend responde y su contrato coincide con el DTO Android.»</td><td>«El backend está desplegado en producción.» (Es un entorno de práctica.)</td></tr>
+      <tr><td>«El release está firmado con esquema v2 y verificado.»</td><td>«La clave de firma está en el repositorio.» (Está fuera de Git, en <code>local.properties</code> y archivos locales.)</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn">
+    <b>Límite de esta verificación</b>
+    La ausencia de <code>adb</code> o de emulador es la razón por la que las pruebas instrumentadas no se
+    ejecutaron. Para cerrar ese punto hace falta un dispositivo conectado y ejecutar
+    <code>./gradlew :app:connectedDebugAndroidTest</code>.
+  </div>
+  <p class="footer-note">Fuentes: <code>README.md</code>, <code>docs/BACKEND_FASTAPI_POSTGRES.md</code>, <code>docs/RELEASE_FIRMADA.md</code>, <code>docs/NOTAS_TECNICAS.md</code>.</p>
+</section>
+
+<!-- ============================ 11 ============================ -->
+<section>
+  <h1>11. Comandos de verificación rápida</h1>
+  <p>
+    Se ejecutan desde la raíz de <code>limpio_model</code> salvo que la tabla indique otra cosa. Son los
+    comandos reales del proyecto; la Parte 2 los asocia uno a uno con cada componente.
+  </p>
+  <table>
+    <thead>
+      <tr><th style="width:26%">Qué verifica</th><th style="width:44%">Comando</th><th>Resultado esperado / nota</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Compilación de la app</td><td><code>./gradlew :app:assembleDebug</code></td><td>Genera el APK de depuración del único módulo.</td></tr>
+      <tr><td>Pruebas unitarias JVM</td><td><code>./gradlew :app:testDebugUnitTest</code></td><td>104 pruebas JVM (33 + 71).</td></tr>
+      <tr><td>Instalación en dispositivo/emulador</td><td><code>./gradlew :app:installDebug</code></td><td>Instala el APK; requiere <code>adb</code> y dispositivo conectado.</td></tr>
+      <tr><td>Compilación de pruebas instrumentadas</td><td><code>./gradlew :app:assembleDebugAndroidTest</code></td><td>Comprueba que las 9 pruebas instrumentadas compilan, sin ejecutarlas.</td></tr>
+      <tr><td>Ejecución de pruebas instrumentadas</td><td><code>./gradlew :app:connectedDebugAndroidTest</code></td><td>Necesita dispositivo o emulador; en el estado documentado no se ejecutó.</td></tr>
+      <tr><td>Arranque completo del backend</td><td><code>cd backend &amp;&amp; python3 -m venv .venv &amp;&amp; source .venv/bin/activate &amp;&amp; pip install -r requirements.txt &amp;&amp; docker compose up -d db &amp;&amp; uvicorn app.main:app --host 0.0.0.0 --port 8000</code></td><td>Crea el entorno Python, instala dependencias, levanta PostgreSQL y sirve la API en el puerto 8000.</td></tr>
+      <tr><td>Salud del servidor</td><td><code>curl http://localhost:8000/health</code></td><td>Respuesta de comprobación de salud de FastAPI.</td></tr>
+      <tr><td>Contrato de documentos</td><td><code>curl http://localhost:8000/documentos</code></td><td>Devuelve el arreglo JSON de documentos desde PostgreSQL.</td></tr>
+      <tr><td>Pruebas del backend</td><td><code>python -m pytest -q</code></td><td>4 pruebas, 0 fallos (desde <code>backend/</code> con el entorno activado).</td></tr>
+      <tr><td>USB: del emulador al puerto local</td><td><code>adb reverse tcp:8000 tcp:8000</code></td><td>Permite usar <code>http://127.0.0.1:8000/</code> como URL base en el dispositivo.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout tip">
+    <b>Orden recomendado la primera vez</b>
+    Primero <code>./gradlew :app:assembleDebug</code> y <code>./gradlew :app:testDebugUnitTest</code>; después
+    arrancar el backend y comprobar <code>/health</code> y <code>/documentos</code>; y, por último, instalar
+    la app en el emulador y entrar por el portal en «Gestión Documental RR.HH.».
+  </div>
+  <h2>11.1 Si algo falla</h2>
+  <table>
+    <thead><tr><th style="width:38%">Síntoma</th><th>Primer lugar que conviene mirar</th></tr></thead>
+    <tbody>
+      <tr><td><code>Connection refused</code> desde el emulador</td><td>Que uvicorn esté escuchando en <code>0.0.0.0:8000</code> y que <code>api.base.url</code> sea <code>http://10.0.2.2:8000/</code>.</td></tr>
+      <tr><td>Error de cleartext en Android</td><td>Que la IP esté en el <code>domain-config</code> de <code>network_security_config.xml</code>, sin activar cleartext global.</td></tr>
+      <tr><td><code>401</code> al escribir documentos</td><td>Token ausente o caducado: usar <code>POST /auth/login</code> y enviar <code>Authorization: Bearer &lt;token&gt;</code>.</td></tr>
+      <tr><td><code>403</code> al escribir documentos</td><td>Rol <code>cliente</code>: las mutaciones requieren <code>admin</code>.</td></tr>
+      <tr><td><code>400</code> en <code>POST</code> o <code>PUT</code></td><td>Alias <code>camelCase</code> y fecha en formato ISO <code>YYYY-MM-DD</code>.</td></tr>
+    </tbody>
+  </table>
+  <p class="footer-note">Fuentes: <code>README.md</code>, <code>docs/BACKEND_FASTAPI_POSTGRES.md</code>, <code>docs/INTEGRACION_API_IT3.md</code>.</p>
+</section>
+
+<footer class="doc-footer">
+  <p><b>Trazabilidad del encargo</b></p>
+  <p>
+    project-id: <span class="idcode">136316a2-36dd-43b5-aa80-05b9e97d3f22</span><br>
+    prd-id: <span class="idcode">34fa7eb5-e839-4a2c-8c15-66c659b7b9bb</span><br>
+    conv-id: <span class="idcode">0dc8f236-59ba-4762-a5e9-b664d43cfa12</span><br>
+    task-id: <span class="idcode">fe85e0bd-ee19-4940-939e-801ac23990c6</span>
+  </p>
+  <p>Fuentes: README.md y docs/ del repositorio limpio_model</p>
+  <p class="muted">Informe de traspaso — Parte 1: Arquitectura general &middot; Lemac DataLab + Gestión Documental &middot; 29 de noviembre de 2026</p>
+</footer>
+
+</body>
+</html>

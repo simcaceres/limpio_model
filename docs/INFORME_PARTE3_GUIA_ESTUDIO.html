@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Informe de traspaso — Parte 3: Guía de estudio y replicación</title>
+<style>
+  @page { size: A4; margin: 17mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "DejaVu Sans", "Segoe UI", Arial, sans-serif;
+    font-size: 10.2pt; line-height: 1.52; color: #1e293b; margin: 0;
+  }
+  h1, h2, h3, h4 { color: #1e1b4b; line-height: 1.2; }
+  h1 {
+    font-size: 21pt; margin: 0 0 8pt; padding-bottom: 6pt;
+    border-bottom: 3px solid #4f46e5; page-break-before: always;
+  }
+  h1.nobreak { page-break-before: auto; }
+  h2 { font-size: 14pt; margin: 18pt 0 7pt; padding-bottom: 3pt; border-bottom: 1px solid #c7d2fe; }
+  h3 { font-size: 11.6pt; margin: 13pt 0 5pt; color: #312e81; }
+  h4 { font-size: 10.4pt; margin: 10pt 0 4pt; color: #4338ca; }
+  p { margin: 0 0 6pt; text-align: justify; }
+  ul, ol { margin: 0 0 7pt 0; padding-left: 17pt; }
+  li { margin-bottom: 3pt; }
+  code {
+    font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: 8.6pt;
+    background: #eef2ff; color: #3730a3; padding: 1px 4px; border-radius: 3px;
+    word-break: break-word;
+  }
+  pre {
+    font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: 8.2pt; line-height: 1.45;
+    background: #0f172a; color: #e2e8f0; padding: 9pt 11pt; border-radius: 6px;
+    white-space: pre-wrap; word-break: break-word; margin: 6pt 0 9pt;
+    page-break-inside: avoid; border-left: 3px solid #6366f1;
+  }
+  pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+  pre .c { color: #94a3b8; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 8.8pt; }
+  th { background: #eef2ff; color: #312e81; text-align: left; padding: 5pt 6pt; border: 1px solid #c7d2fe; }
+  td { padding: 4.5pt 6pt; border: 1px solid #dbeafe; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  .callout { padding: 8pt 10pt; border-radius: 6px; margin: 8pt 0 10pt; page-break-inside: avoid; font-size: 9.3pt; }
+  .info { background: #eff6ff; border-left: 4px solid #3b82f6; }
+  .tip { background: #f0fdf4; border-left: 4px solid #22c55e; }
+  .warn { background: #fffbeb; border-left: 4px solid #f59e0b; }
+  .danger { background: #fef2f2; border-left: 4px solid #ef4444; }
+  .callout b { display: block; margin-bottom: 2pt; }
+  .cover {
+    height: 262mm; display: flex; flex-direction: column; justify-content: space-between;
+    background: linear-gradient(150deg, #1e1b4b 0%, #312e81 58%, #4338ca 100%);
+    color: white; padding: 22mm 16mm; border-radius: 8px; page-break-after: always;
+  }
+  .cover .kicker { font-size: 9.5pt; letter-spacing: 2.5px; text-transform: uppercase; color: #c7d2fe; }
+  .cover h1 { border: none; color: white; font-size: 32pt; margin: 8pt 0 4pt; padding: 0; page-break-before: auto; }
+  .cover .sub { font-size: 14pt; color: #e0e7ff; margin: 0 0 18pt; font-weight: 300; }
+  .cover .desc { font-size: 10.5pt; color: #c7d2fe; max-width: 145mm; line-height: 1.6; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6pt; margin-top: 16pt; }
+  .chip { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); padding: 4pt 9pt; border-radius: 20pt; font-size: 8.4pt; }
+  .cover .meta { font-size: 9pt; color: #c7d2fe; border-top: 1px solid rgba(255,255,255,.3); padding-top: 9pt; }
+  .cover .meta b { color: white; }
+  .toc { page-break-after: always; }
+  .toc h1 { page-break-before: auto; }
+  .toc ol { list-style: none; padding-left: 0; font-size: 9.6pt; }
+  .toc > ol > li { margin: 5pt 0; font-weight: 600; color: #312e81; }
+  .toc ol ol { padding-left: 16pt; font-weight: 400; color: #475569; font-size: 9pt; margin-top: 2pt; }
+  .toc ol ol li { margin: 1.5pt 0; }
+  .two-col { column-count: 2; column-gap: 10mm; }
+  .kpi { display: flex; gap: 7pt; flex-wrap: wrap; margin: 8pt 0 10pt; }
+  .kpi div { flex: 1 1 30%; background: #f8fafc; border: 1px solid #c7d2fe; border-radius: 6px; padding: 7pt; text-align: center; }
+  .kpi div b { display: block; font-size: 16pt; color: #4338ca; line-height: 1.1; }
+  .kpi div span { font-size: 8.2pt; color: #64748b; }
+  .tag { display: inline-block; background: #e0e7ff; color: #3730a3; font-size: 7.6pt; padding: 1px 5px; border-radius: 8px; margin-right: 3px; }
+  .muted { color: #64748b; font-size: 9pt; }
+  .ascii { background: #f8fafc; color: #1e293b; border: 1px solid #cbd5e1; border-left: 3px solid #6366f1; }
+  .checklist { list-style: none; padding-left: 0; }
+  .checklist li { padding-left: 18pt; position: relative; margin-bottom: 3pt; }
+  .checklist li:before { content: "\2610"; position: absolute; left: 0; color: #4f46e5; font-size: 11pt; }
+  .footer-note { margin-top: 14pt; padding-top: 7pt; border-top: 1px solid #e2e8f0; color: #94a3b8; font-size: 8pt; }
+  .avoid { page-break-inside: avoid; }
+
+  /* Adaptación para la portada oscura */
+  .cover table { margin: 12pt 0 4pt; font-size: 8.4pt; }
+  .cover th { background: rgba(255,255,255,.16); color: #ffffff; border: 1px solid rgba(255,255,255,.35); }
+  .cover td { color: #e0e7ff; border: 1px solid rgba(255,255,255,.25); }
+  .cover tr:nth-child(even) td { background: rgba(255,255,255,.06); }
+  .cover code { background: rgba(255,255,255,.14); color: #ffffff; }
+  .route td:first-child { font-weight: 600; color: #312e81; }
+  .phase { page-break-inside: avoid; }
+  .phase h3 { margin-bottom: 3pt; }
+  .phase p { margin-bottom: 4pt; }
+</style>
+</head>
+<body>
+
+<!-- ============================ PORTADA ============================ -->
+<section class="cover">
+  <div>
+    <div class="kicker">Informe de traspaso &middot; Parte 3 de 3 &middot; Gu&iacute;a de estudio y replicaci&oacute;n</div>
+    <h1>Informe de traspaso &mdash;<br>Parte 3: Gu&iacute;a de estudio y replicaci&oacute;n</h1>
+    <p class="sub">Lemac DataLab + Gesti&oacute;n Documental RR.HH.</p>
+    <p class="desc">
+      Este documento est&aacute; escrito para <b>otra persona que debe estudiar el proyecto completo</b>,
+      sin suponer conocimientos previos. Explica los t&eacute;rminos, prepara el entorno, propone tres rutas
+      de estudio (leer, ejecutar y replicar), da comandos literales y cierra con ejercicios, errores
+      frecuentes y una lista de comprobaci&oacute;n.
+      <br><br><b>C&oacute;mo encajan los tres PDF:</b>
+      la <b>Parte 1 (arquitectura)</b> explica el dise&ntilde;o general y por qu&eacute; se tom&oacute; cada decisi&oacute;n;
+      la <b>Parte 2 (componentes)</b> recorre cada pieza con su comando de verificaci&oacute;n;
+      la <b>Parte 3 (este documento)</b> convierte esa informaci&oacute;n en un plan de trabajo:
+      qu&eacute; leer primero, qu&eacute; ejecutar despu&eacute;s y c&oacute;mo replicar el sistema en otro proyecto.
+      Las tres se leen en orden 1 &rarr; 2 &rarr; 3, pero cada una es autosuficiente como referencia.
+    </p>
+    <table class="route">
+      <thead><tr><th>Ruta de estudio</th><th>Qu&eacute; hace</th><th>Tiempo estimado</th></tr></thead>
+      <tbody>
+        <tr><td>A &mdash; Solo leer</td><td>Recorrer los archivos clave en orden, sin ejecutar nada</td><td>30&ndash;45 min</td></tr>
+        <tr><td>B &mdash; Ejecutar y observar</td><td>Compilar, probar, levantar el backend y recorrer la app</td><td>2&ndash;3 h (con dependencias instaladas)</td></tr>
+        <tr><td>C &mdash; Replicar</td><td>Repetir el sistema en un proyecto nuevo en 13 fases SDD</td><td>1&ndash;2 jornadas</td></tr>
+      </tbody>
+    </table>
+    <div class="chips">
+      <span class="chip">Audiencia: principiante</span>
+      <span class="chip">Un m&oacute;dulo Gradle: :app</span>
+      <span class="chip">Kotlin + Jetpack Compose</span>
+      <span class="chip">minSdk 33 / targetSdk 37</span>
+      <span class="chip">Sin Hilt/Koin: DI manual</span>
+      <span class="chip">104/104 pruebas JVM</span>
+      <span class="chip">Backend FastAPI + PostgreSQL</span>
+      <span class="chip">Estado verificado: 29 de noviembre de 2026</span>
+    </div>
+  </div>
+  <div class="meta">
+    <b>Ra&iacute;z del repositorio:</b> <code>/home/simon/AndroidStudioProjects/limpio_model</code><br>
+    <b>Trazabilidad:</b> project-id <code>136316a2-36dd-43b5-aa80-05b9e97d3f22</code> &middot;
+    prd-id <code>34fa7eb5-e839-4a2c-8c15-66c659b7b9bb</code> &middot;
+    conv-id <code>0dc8f236-59ba-4762-a5e9-b664d43cfa12</code> &middot;
+    task-id <code>f3dac113-9054-4902-8572-22e1e67d17e4</code>
+  </div>
+</section>
+
+<!-- ============================ ÍNDICE ============================ -->
+<section class="toc">
+  <h1>&Iacute;ndice</h1>
+  <ol>
+    <li>Glosario express
+      <ol><li>20 t&eacute;rminos que aparecen en el c&oacute;digo y en los comandos</li></ol>
+    </li>
+    <li>Preparaci&oacute;n del entorno
+      <ol><li>Checklist</li><li>Verificaci&oacute;n de Android y Gradle</li><li>Backend Python, Docker y base de datos</li><li>Configuraci&oacute;n de la URL de la API en Android</li></ol>
+    </li>
+    <li>Ruta de estudio A: solo leer
+      <ol><li>Orden de archivos</li><li>Qu&eacute; buscar en cada capa</li></ol>
+    </li>
+    <li>Ruta de estudio B: ejecutar y observar
+      <ol><li>Build y pruebas</li><li>Backend y comprobaciones HTTP</li><li>Recorrido de pantallas</li><li>Release firmada</li></ol>
+    </li>
+    <li>Ruta de estudio C: replicar en otro proyecto
+      <ol><li>13 fases con comando y entregable</li></ol>
+    </li>
+    <li>Ejercicios propuestos
+      <ol><li>Siete ejercicios con pistas de archivo</li></ol>
+    </li>
+    <li>Errores comunes y soluciones
+      <ol><li>Tabla s&iacute;ntoma / causa / acci&oacute;n</li></ol>
+    </li>
+    <li>Checklist final de estudio
+      <ol><li>Lo que debes poder explicar</li></ol>
+    </li>
+    <li>C&oacute;mo regenerar estos 3 PDF
+      <ol><li>Comandos de conversi&oacute;n, copia y verificaci&oacute;n</li></ol>
+    </li>
+    <li>Fuentes y trazabilidad
+      <ol><li>Documentos existentes</li><li>Los 12 pasos SDD con comandos</li><li>IDs y salvedades honestas</li></ol>
+    </li>
+  </ol>
+  <div class="callout info">
+    <b>Cómo usar este índice</b>
+    Si solo tienes 45 minutos, lee la secci&oacute;n 1 y sigue la Ruta A. Si tienes una tarde, haz la Ruta B.
+    Si quieres aprender construyendo, haz la Ruta C despu&eacute;s de la B. Las tres rutas son acumulativas.
+  </div>
+</section>
+
+<!-- ============================ 1. GLOSARIO ============================ -->
+<h1>1. Glosario express</h1>
+<p>
+  Estos son los t&eacute;rminos que aparecen una y otra vez en el repositorio, en los comandos Gradle
+  y en los documentos. No hace falta memorizarlos: vuelve a esta tabla cada vez que uno te detenga.
+</p>
+<table>
+  <thead><tr><th>T&eacute;rmino</th><th>Qu&eacute; significa aqu&iacute;</th><th>D&oacute;nde lo ver&aacute;s</th></tr></thead>
+  <tbody>
+    <tr><td><b>APK</b></td><td>El archivo instalable de Android. El de depuraci&oacute;n se genera en <code>app/build/outputs/apk/debug/app-debug.apk</code>.</td><td>Comandos <code>assembleDebug</code> / <code>assembleRelease</code></td></tr>
+    <tr><td><b>Gradle</b></td><td>El sistema que compila, prueba y empaqueta el proyecto. Se usa siempre mediante <code>./gradlew</code> (wrapper), sin instalar Gradle a mano.</td><td>Ra&iacute;z del repo: <code>build.gradle.kts</code>, <code>settings.gradle.kts</code></td></tr>
+    <tr><td><b>Room</b></td><td>La librer&iacute;a de SQLite de Android: convierte clases Kotlin en tablas y consultas. Hay dos bases: <code>lemac_datalab.db</code> y <code>gestion_documental.db</code>.</td><td><code>data/local/LemacDatabase.kt</code>, <code>GestionDatabase.kt</code></td></tr>
+    <tr><td><b>DAO</b></td><td>"Data Access Object": la interfaz con m&eacute;todos como insertar, borrar o listar. Room genera la implementaci&oacute;n.</td><td>Carpetas <code>data/local/</code> de cada m&oacute;dulo</td></tr>
+    <tr><td><b>ViewModel</b></td><td>Clase que guarda el estado de una pantalla y sobrevive a cambios de configuraci&oacute;n. La UI le pide datos; &eacute;l llama al repositorio.</td><td><code>RegistroViewModel.kt</code>, <code>DocumentosViewModel.kt</code>, <code>DocumentosRemotosViewModel.kt</code></td></tr>
+    <tr><td><b>StateFlow</b></td><td>Un flujo de estado observado por Compose: cuando cambia, la pantalla se redibuja sola. Se expone con <code>stateIn</code> y se lee con <code>collectAsStateWithLifecycle</code>.</td><td>ViewModels y pantallas Compose</td></tr>
+    <tr><td><b>Compose</b></td><td>Forma de escribir la interfaz en funciones Kotlin, sin XML de layout ni fragments.</td><td><code>ui/screens/</code>, <code>ui/components/</code></td></tr>
+    <tr><td><b>NavHost</b></td><td>El contenedor que cambia de pantalla seg&uacute;n una ruta (por ejemplo <code>documentos_api</code>).</td><td><code>navigation/UnifiedApp.kt</code>, los dos <code>AppNavigation.kt</code></td></tr>
+    <tr><td><b>Retrofit</b></td><td>Cliente HTTP: convierte una interfaz Kotlin en llamadas reales a la API. Trabaja junto a Gson (JSON) y OkHttp (red, timeouts de 10 s).</td><td><code>data/remote/DocumentosApiService.kt</code>, <code>RedDocumentos.kt</code></td></tr>
+    <tr><td><b>DTO</b></td><td>"Data Transfer Object": clase que representa exactamente el JSON del backend. No es la entidad de Room.</td><td>Modelos del m&oacute;dulo <code>gestiondocumental</code> y contrato IT3</td></tr>
+    <tr><td><b>RBAC</b></td><td>Control de acceso por roles: <code>admin</code> puede escribir; <code>cliente</code> solo leer. En Android hoy es una comprobaci&oacute;n de visualizaci&oacute;n, no una barrera de seguridad.</td><td><code>model/Permisos.kt</code>, <code>backend/app/security.py</code></td></tr>
+    <tr><td><b>JWT</b></td><td>Token firmado que el backend emite en <code>/auth/login</code> y exige como <code>Bearer</code> en las escrituras.</td><td><code>backend/app/security.py</code></td></tr>
+    <tr><td><b>WorkManager</b></td><td>Librer&iacute;a para tareas diferidas aunque la app est&eacute; cerrada; aqu&iacute; programa el recordatorio diario del m&oacute;dulo bienestar.</td><td>M&oacute;dulo <code>limpio_moviles</code></td></tr>
+    <tr><td><b>SAF</b></td><td>"Storage Access Framework": el selector de archivos del sistema. Se usa para elegir d&oacute;nde guardar el CSV exportado.</td><td><code>ui/components/BotonExportarCsv.kt</code></td></tr>
+    <tr><td><b>FileProvider</b></td><td>Componente de Android que permite compartir un archivo privado con otra app de forma segura (fotos, exportaciones).</td><td>Configuraci&oacute;n del m&oacute;dulo bienestar</td></tr>
+    <tr><td><b>seed</b></td><td>Datos iniciales insertados al crear la base. La siembra es transaccional y convergente: se puede repetir sin duplicar.</td><td><code>data/local/Sembrador.kt</code></td></tr>
+    <tr><td><b>ADR</b></td><td>"Architecture Decision Record": nota corta con contexto, decisi&oacute;n y consecuencias. Se registra con <code>lemoria decision log</code>.</td><td><code>lemoria decision list</code>, <code>docs/NOTAS_TECNICAS.md</code></td></tr>
+    <tr><td><b>PRD</b></td><td>"Product Requirements Document": documento de alcance que abre un flujo SDD. Lo crea <code>lemoria flow start</code> y devuelve el prd-id.</td><td>Comandos <code>lemoria flow ...</code></td></tr>
+    <tr><td><b>vault</b></td><td>Exportaci&oacute;n en Markdown del conocimiento del proyecto (PRDs, decisiones, conversaciones). La base PostgreSQL es la fuente de verdad; el vault es una vista editable.</td><td><code>lemoria vault sync</code></td></tr>
+    <tr><td><b>adb</b></td><td>"Android Debug Bridge": puente entre la terminal y el dispositivo/emulador. Sin &eacute;l no se pueden instalar APKs ni ejecutar pruebas instrumentadas.</td><td><code>adb reverse tcp:8000 tcp:8000</code></td></tr>
+  </tbody>
+</table>
+<div class="callout tip">
+  <b>Regla mnemot&eacute;cnica de la capa de datos</b>
+  Pantalla &rarr; ViewModel &rarr; Repositorio &rarr; (Room local o Retrofit remoto). El repositorio es la
+  &uacute;nica pieza que decide de d&oacute;nde vienen los datos; por eso los ViewModels se pueden probar en JVM.
+</div>
+
+<!-- ============================ 2. ENTORNO ============================ -->
+<h1>2. Preparaci&oacute;n del entorno</h1>
+<p>
+  Todo lo que sigue se ejecuta desde la ra&iacute;z del repositorio salvo indicaci&oacute;n contraria.
+  Copia los bloques tal cual; las l&iacute;neas que empiezan por <span class="tag">#</span> son comentarios.
+</p>
+
+<h2>2.1 Checklist antes de empezar</h2>
+<ul class="checklist">
+  <li>Repositorio clonado en <code>/home/simon/AndroidStudioProjects/limpio_model</code>.</li>
+  <li>Android Studio instalado, con SDK en <code>/home/simon/Android/Sdk</code>.</li>
+  <li>SDK de Android 33 como m&iacute;nimo y 37 como objetivo; JDK disponible para Gradle.</li>
+  <li>Python &gt;= 3.11 para el backend.</li>
+  <li>Docker con el plugin <code>compose</code> (para PostgreSQL) o PostgreSQL 16.15 local en el puerto 5433.</li>
+  <li>Emulador o dispositivo f&iacute;sico con <code>adb</code> accesible si quieres instalar la app o correr pruebas instrumentadas.</li>
+  <li><code>curl</code> disponible para las comprobaciones HTTP.</li>
+</ul>
+<div class="callout warn">
+  <b>Lo que NO hace falta</b>
+  No hay Hilt ni Koin: la inyecci&oacute;n de dependencias es manual y est&aacute; en <code>LemacApplication.kt</code>.
+  Tampoco hay que instalar Gradle globalmente: el wrapper <code>./gradlew</code> se encarga.
+</div>
+
+<h2>2.2 Verificar Android y Gradle</h2>
+<pre><code>cd /home/simon/AndroidStudioProjects/limpio_model
+pwd
+ls
+./gradlew --version
+java -version
+ls /home/simon/Android/Sdk</code></pre>
+<p>
+  El proyecto tiene un &uacute;nico m&oacute;dulo Gradle, <code>:app</code>. Por eso todos los comandos llevan el
+  prefijo <code>:app:</code>. Si <code>./gradlew</code> dice "Permission denied", verifica que el archivo
+  <code>gradlew</code> tenga permiso de ejecuci&oacute;n en tu copia del repositorio.
+</p>
+
+<h2>2.3 Preparar el backend (Python, entorno virtual, Docker)</h2>
+<pre><code>cd /home/simon/AndroidStudioProjects/limpio_model/backend
+python3 --version
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+docker --version
+docker compose version</code></pre>
+<p>
+  Ahora abre <code>backend/.env</code> con tu editor y revisa dos valores:
+  <code>DATABASE_URL</code> y <code>SECRET_KEY</code>. Sustituye los marcadores de posici&oacute;n
+  <code>CAMBIAR_AQUI</code> por valores reales. El archivo <code>.env</code> no debe subirse al repositorio.
+</p>
+<pre><code>docker compose up -d db
+docker compose ps   # espera a que el servicio db aparezca como healthy
+uvicorn app.main:app --host 0.0.0.0 --port 8000</code></pre>
+<p>
+  Deja esa terminal abierta: es el servidor. En otra terminal comprueba que responde:
+</p>
+<pre><code>curl http://localhost:8000/health
+curl http://localhost:8000/documentos
+curl -X POST http://localhost:8000/auth/login -H "Content-Type: application/json" -d '{"usuario":"admin","password":"admin123"}'</code></pre>
+<div class="callout info">
+  <b>Alternativa sin contenedor</b>
+  Si ya tienes PostgreSQL 16.15 local en el puerto 5433, configura <code>DATABASE_URL</code> apuntando a esa
+  instancia y <b>no inicies el contenedor</b>. El backend quedar&aacute; en <code>http://localhost:8000</code> igualmente.
+</div>
+
+<h2>2.4 Configurar la URL de la API en Android</h2>
+<p>
+  La URL no se escribe en el c&oacute;digo: se lee de <code>local.properties</code> (archivo no versionado).
+  El valor por defecto ya es el correcto para el emulador:
+</p>
+<pre><code># /home/simon/AndroidStudioProjects/limpio_model/local.properties
+api.base.url=http://10.0.2.2:8000/</code></pre>
+<table>
+  <thead><tr><th>Escenario</th><th>Qu&eacute; configurar</th><th>Comando / acci&oacute;n</th></tr></thead>
+  <tbody>
+    <tr><td>Emulador de Android</td><td>Dejar el valor por defecto <code>http://10.0.2.2:8000/</code></td><td>Ninguno; <code>10.0.2.2</code> es el host desde el emulador</td></tr>
+    <tr><td>Dispositivo f&iacute;sico por cable</td><td>Usar <code>http://127.0.0.1:8000/</code> en <code>local.properties</code></td><td><code>adb reverse tcp:8000 tcp:8000</code></td></tr>
+    <tr><td>Dispositivo en la misma red</td><td>Usar la IP de la LAN dentro de <code>domain-config</code> en <code>network_security_config</code></td><td>A&ntilde;adir ese dominio/IP a la configuraci&oacute;n de red</td></tr>
+  </tbody>
+</table>
+<div class="callout danger">
+  <b>Texto plano solo para hosts locales</b>
+  El permiso de cleartext est&aacute; limitado a <code>10.0.2.2</code>, <code>localhost</code> y
+  <code>127.0.0.1</code>. Si pones una IP de LAN sin a&ntilde;adirla a <code>domain-config</code>,
+  Android bloquear&aacute; la conexi&oacute;n. El endpoint consumido es <code>GET /documentos</code>,
+  con Retrofit + Gson y timeouts de OkHttp de 10 segundos.
+</div>
+
+<!-- ============================ 3. RUTA A ============================ -->
+<h1>3. Ruta de estudio A: solo leer</h1>
+<p>
+  <b>Duración: 30&ndash;45 minutos.</b> Objetivo: entender el recorrido completo de una acci&oacute;n desde
+  que se pulsa hasta que se guarda o se muestra. No ejecutes nada; abre los archivos en este orden y
+  marca mentalmente cada salto.
+</p>
+<div class="callout ascii">
+  Ruta que debes seguir mentalmente:<br>
+  MainActivity &rarr; LemacApplication &rarr; UnifiedApp / PortalScreen &rarr; AppNavigation del m&oacute;dulo<br>
+  &rarr; ViewModel &rarr; Repository &rarr; Room / Red (Retrofit) &rarr; UI que se recompone
+</div>
+<table>
+  <thead><tr><th>#</th><th>Archivo</th><th>Qu&eacute; mirar (y tiempo)</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td><code>MainActivity.kt</code></td><td>&Uacute;nica Activity: crea el contenido Compose. 2 min.</td></tr>
+    <tr><td>2</td><td><code>LemacApplication.kt</code></td><td>Inyecci&oacute;n manual: aqu&iacute; se construyen bases, DAOs, repositorios y ViewModels. No busca Hilt. 4 min.</td></tr>
+    <tr><td>3</td><td><code>navigation/UnifiedApp.kt</code></td><td>NavHost ra&iacute;z: arranca en el portal y monta el grafo de bienestar o el de gesti&oacute;n. 4 min.</td></tr>
+    <tr><td>4</td><td><code>limpio_moviles/navigation/AppNavigation.kt</code></td><td>Rutas del m&oacute;dulo bienestar, incluida <code>registro/{ambito}</code>. 3 min.</td></tr>
+    <tr><td>5</td><td><code>gestiondocumental/navigation/AppNavigation.kt</code></td><td>Rutas de gesti&oacute;n, incluida <code>documentos_api</code> y su ViewModel con scope de ruta. 3 min.</td></tr>
+    <tr><td>6</td><td><code>viewmodel/RegistroViewModel.kt</code></td><td>Estado del formulario, validaci&oacute;n, guardado, CSV y recordatorio. Observa el <code>StateFlow</code>. 6 min.</td></tr>
+    <tr><td>7</td><td><code>viewmodel/DocumentosViewModel.kt</code></td><td>Annotaciones y flujo de modificaci&oacute;n, con RBAC de pantalla. 4 min.</td></tr>
+    <tr><td>8</td><td><code>viewmodel/DocumentosRemotosViewModel.kt</code></td><td>Carga <code>GET /documentos</code> al entrar a la pantalla y expone estados de carga/error. 4 min.</td></tr>
+    <tr><td>9</td><td><code>data/local/LemacDatabase.kt</code></td><td>Base Room de bienestar (<code>lemac_datalab.db</code>). 3 min.</td></tr>
+    <tr><td>10</td><td><code>data/local/GestionDatabase.kt</code></td><td>Base Room de gesti&oacute;n (<code>gestion_documental.db</code>). 3 min.</td></tr>
+    <tr><td>11</td><td><code>data/local/Sembrador.kt</code></td><td>Siembra transaccional y convergente: 7 usuarios, 6 documentos, 4 dependencias, 7 versiones, 1 solicitud y 1 auditor&iacute;a SEED. 4 min.</td></tr>
+    <tr><td>12</td><td><code>data/remote/ApiConfig.kt</code></td><td>Lectura de <code>api.base.url</code> desde <code>local.properties</code>. 2 min.</td></tr>
+    <tr><td>13</td><td><code>data/remote/DocumentosApiService.kt</code></td><td>Declaraci&oacute;n de <code>GET /documentos</code> y del contrato DTO. 2 min.</td></tr>
+    <tr><td>14</td><td><code>data/remote/RedDocumentos.kt</code></td><td>Retrofit + Gson + OkHttp con timeouts de 10 s. 2 min.</td></tr>
+    <tr><td>15</td><td><code>data/repository/DocumentosRemotosRepository.kt</code></td><td>El punto de decisi&oacute;n entre red y datos locales. 3 min.</td></tr>
+    <tr><td>16</td><td><code>model/Permisos.kt</code> y <code>model/FlujoModificacion.kt</code></td><td>Reglas de roles y estados de aprobaci&oacute;n. 3 min.</td></tr>
+    <tr><td>17</td><td><code>backend/app/main.py</code></td><td>Entrada FastAPI: health, documentos, auth. 3 min.</td></tr>
+    <tr><td>18</td><td><code>backend/app/security.py</code></td><td>JWT, hash de contrase&ntilde;as, dependencia de admin. 3 min.</td></tr>
+    <tr><td>19</td><td><code>backend/app/routers/documentos.py</code></td><td>Lectura p&uacute;blica y escrituras protegidas con Bearer. 4 min.</td></tr>
+  </tbody>
+</table>
+<h3>Al terminar la Ruta A debes poder responder</h3>
+<ul>
+  <li>&iquest;D&oacute;nde se crea cada repositorio si no hay framework de inyecci&oacute;n?</li>
+  <li>&iquest;Qu&eacute; Pantalla consume <code>DocumentosRemotosViewModel</code> y en qu&eacute; ruta?</li>
+  <li>&iquest;Qu&eacute; ocurre con los datos de bienestar: salen a internet o se quedan en el dispositivo?</li>
+  <li>&iquest;Qui&eacute;n valida de verdad los permisos de escritura: el m&oacute;vil o el backend?</li>
+</ul>
+
+<!-- ============================ 4. RUTA B ============================ -->
+<h1>4. Ruta de estudio B: ejecutar y observar</h1>
+<p>
+  <b>Duración: 2&ndash;3 horas.</b> Sigue los pasos en orden. Cada bloque de comandos va seguido del
+  resultado que debe aparecer. Si algo no coincide, ve a la secci&oacute;n 7.
+</p>
+
+<h2>4.1 Paso 1 &mdash; Compilar la app de depuraci&oacute;n</h2>
+<pre><code>cd /home/simon/AndroidStudioProjects/limpio_model
+./gradlew :app:assembleDebug</code></pre>
+<p><b>Resultado esperado:</b> BUILD SUCCESSFUL y el artefacto <code>app/build/outputs/apk/debug/app-debug.apk</code>.</p>
+
+<h2>4.2 Paso 2 &mdash; Ejecutar las pruebas JVM</h2>
+<pre><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></pre>
+<p><b>Resultado esperado:</b> 104/104 pruebas JVM: 33 de bienestar y 71 de gesti&oacute;n. No necesitan dispositivo.</p>
+
+<h2>4.3 Paso 3 &mdash; Compilar y probar en un solo comando</h2>
+<pre><code>./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --console=plain --no-daemon</code></pre>
+<p><b>Resultado esperado:</b> Kotlin compila y las 104 pruebas pasan. &Uacute;salo como comprobaci&oacute;n r&aacute;pida tras cualquier cambio.</p>
+
+<h2>4.4 Paso 4 &mdash; Pruebas instrumentadas (solo compilaci&oacute;n)</h2>
+<pre><code>./gradlew :app:assembleDebugAndroidTest --console=plain --no-daemon</code></pre>
+<div class="callout warn">
+  <b>Estado real</b>
+  Las 9 pruebas instrumentadas compilan correctamente pero <b>no se han ejecutado en este entorno</b>:
+  no hay <code>adb</code> accesible ni dispositivo/emulador conectado. Con dispositivo s&iacute; puedes correr:
+</div>
+<pre><code>./gradlew :app:connectedDebugAndroidTest --console=plain --no-daemon</code></pre>
+
+<h2>4.5 Paso 5 &mdash; Instalar en el dispositivo</h2>
+<pre><code>./gradlew :app:installDebug</code></pre>
+<p><b>Resultado esperado:</b> el APK se instala y aparece la app en el launcher. Requiere <code>adb</code> y dispositivo o emulador.</p>
+
+<h2>4.6 Paso 6 &mdash; Levantar y verificar el backend real</h2>
+<pre><code>cd /home/simon/AndroidStudioProjects/limpio_model/backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env    # revisa DATABASE_URL y SECRET_KEY; sustituye CAMBIAR_AQUI
+docker compose up -d db
+docker compose ps       # esperar a healthy
+uvicorn app.main:app --host 0.0.0.0 --port 8000</code></pre>
+<p>En otra terminal, con el servidor arriba:</p>
+<pre><code>curl http://localhost:8000/health
+curl http://localhost:8000/documentos
+curl -X POST http://localhost:8000/auth/login -H "Content-Type: application/json" -d '{"usuario":"admin","password":"admin123"}'
+python -m pytest -q</code></pre>
+<p>
+  <b>Resultado esperado:</b> <code>/health</code> responde, <code>/documentos</code> devuelve la lista p&uacute;blica,
+  el login devuelve un token JWT, y pytest termina con <b>4/4</b> pruebas. Las cuentas acad&eacute;micas
+  auto-sembradas son <code>admin/admin123</code> (admin) y <code>cliente/cliente123</code> (cliente).
+  Las lecturas son p&uacute;blicas; las escrituras exigen el token <code>Bearer</code> de admin.
+</p>
+<div class="callout info">
+  <b>Verificaci&oacute;n documentada</b>
+  El proyecto registra 36/36 comprobaciones HTTP documentadas. El detalle est&aacute; en
+  <code>docs/INTEGRACION_API_IT3.md</code> y <code>docs/BACKEND_FASTAPI_POSTGRES.md</code>.
+</div>
+
+<h2>4.7 Paso 7 &mdash; Comprobar la configuraci&oacute;n de red desde el m&oacute;vil</h2>
+<pre><code># Emulador: local.properties ya contiene api.base.url=http://10.0.2.2:8000/
+# Dispositivo físico por cable:
+adb reverse tcp:8000 tcp:8000
+# y cambiar api.base.url a http://127.0.0.1:8000/</code></pre>
+<p>Si usas IP de LAN, a&ntilde;&aacute;dela a <code>domain-config</code> en <code>network_security_config</code>.</p>
+
+<h2>4.8 Paso 8 &mdash; Recorrido por la interfaz</h2>
+<h3>Rama Bienestar</h3>
+<table>
+  <thead><tr><th>Qu&eacute; pulsar</th><th>Qu&eacute; observar</th></tr></thead>
+  <tbody>
+    <tr><td>Portal &rarr; tarjeta "Bienestar &mdash; Lemac DataLab"</td><td>Entra al grafo de bienestar; el aviso indica que los datos son ficticios.</td></tr>
+    <tr><td>Pantalla de registro</td><td>Chips de tipo, selector de intensidad y validaci&oacute;n visible. Guarda un registro y comprueba el mensaje de &eacute;xito.</td></tr>
+    <tr><td>Historial</td><td>El registro aparece ordenado por fecha; prueba el filtro y el bot&oacute;n Editar/Eliminar.</td></tr>
+    <tr><td>Resumen</td><td>Cantidad, promedio y &uacute;ltima fecha por &aacute;mbito, con barras de actividad.</td></tr>
+    <tr><td>"Exportar datos (CSV)" en Resumen o Ajustes</td><td>Se abre el selector SAF; el archivo se guarda localmente, no se sube a internet.</td></tr>
+  </tbody>
+</table>
+<h3>Rama Gesti&oacute;n Documental</h3>
+<table>
+  <thead><tr><th>Qu&eacute; pulsar</th><th>Qu&eacute; observar</th></tr></thead>
+  <tbody>
+    <tr><td>Portal &rarr; tarjeta "Gesti&oacute;n Documental RR.HH."</td><td>Entra al grafo de gesti&oacute;n con su propia base Room.</td></tr>
+    <tr><td>Login</td><td>Prueba <code>admin/admin123</code> y <code>cliente/cliente123</code>; el rol cambia lo que se puede ver/hacer en pantalla.</td></tr>
+    <tr><td>Documentos</td><td>Lista local sembrada: 7 usuarios, 6 documentos, 4 dependencias, 7 versiones, 1 solicitud y 1 auditor&iacute;a SEED.</td></tr>
+    <tr><td>Documentos API (<code>documentos_api</code>)</td><td>La pantalla carga <code>GET /documentos</code> al entrar, usando Retrofit y la URL de <code>local.properties</code>.</td></tr>
+  </tbody>
+</table>
+<div class="callout warn">
+  <b>Dos honestidades necesarias</b>
+  Algunos mensajes de la app todav&iacute;an dicen "API simulada" aunque el backend actual es real.
+  Adem&aacute;s, la pantalla remota de Android <b>no env&iacute;a Bearer</b>: el RBAC del m&oacute;vil es solo de
+  visualizaci&oacute;n; la seguridad real est&aacute; en <code>backend/app/security.py</code>.
+</div>
+
+<h2>4.9 Paso 9 &mdash; Comprobaciones extra (offline y release)</h2>
+<pre><code>./gradlew :app:assembleDebug --offline
+./gradlew :app:assembleRelease</code></pre>
+<p>
+  <b>Resultado esperado:</b> el build offline funciona con las dependencias ya cacheadas y la release se genera
+  firmada. El estado verificado es <b>firma v2 con un &uacute;nico firmante</b>; el detalle est&aacute; en
+  <code>docs/RELEASE_FIRMADA.md</code>.
+</p>
+
+<!-- ============================ 5. RUTA C ============================ -->
+<h1>5. Ruta de estudio C: replicar en otro proyecto</h1>
+<p>
+  <b>Duración: 1&ndash;2 jornadas.</b> Trece fases inspiradas en <code>docs/GUIA_REPLICACION_COMANDOS.html</code>.
+  Los marcadores <code>&lt;project-id&gt;</code>, <code>&lt;prd-id&gt;</code> y <code>&lt;conv-id&gt;</code>
+  se sustituyen por los IDs reales que devuelve la CLI. Ejecuta los comandos Gradle desde la ra&iacute;z del
+  <b>proyecto nuevo</b>, no desde este repositorio.
+</p>
+
+<div class="phase">
+  <h3>Fase 1 &mdash; Requisitos</h3>
+  <p>Define el objetivo en una conversaci&oacute;n SDD y deja constancia del alcance.</p>
+  <pre><code>lemoria project list
+lemoria conv create &lt;project-id&gt; -t "Replica de Lemac DataLab"
+lemoria conv add &lt;conv-id&gt; user "Quiero registrar X, ver historial, resumen y CSV"</code></pre>
+  <p><b>Entregable:</b> conversaci&oacute;n con el requirement expl&iacute;cito.</p>
+</div>
+<div class="phase">
+  <h3>Fase 2 &mdash; Stack</h3>
+  <p>Decide y registra por escrito por qu&eacute; Kotlin, Compose, Room y Retrofit.</p>
+  <pre><code>lemoria decision log &lt;project-id&gt; -t "Stack Android" -d "Kotlin + Compose + Room + Retrofit; DI manual en Application" -r "Hilt/Koin, XML, SQLite directo"</code></pre>
+  <p><b>Entregable:</b> ADR consultable con <code>lemoria decision list &lt;project-id&gt;</code>.</p>
+</div>
+<div class="phase">
+  <h3>Fase 3 &mdash; Esqueleto Gradle</h3>
+  <p>Crea un &uacute;nico m&oacute;dulo <code>:app</code> con wrapper y comprueba que compila vac&iacute;o.</p>
+  <pre><code>./gradlew --version
+./gradlew :app:assembleDebug</code></pre>
+  <p><b>Entregable:</b> APK de depuraci&oacute;n generado y ruta <code>app/build/outputs/apk/debug/app-debug.apk</code> verificada.</p>
+</div>
+<div class="phase">
+  <h3>Fase 4 &mdash; Modelo</h3>
+  <p>Convierte los requisitos en tareas INVEST, una por clase de dominio.</p>
+  <pre><code>lemoria flow start &lt;project-id&gt; "MVP de mi_app: registro, historial, resumen y CSV"
+lemoria task create &lt;project-id&gt; &lt;prd-id&gt; -t "Modelo de dominio" -d "Entidades y validaciones con reglas por &aacute;mbito"</code></pre>
+  <p><b>Entregable:</b> PRD abierto y tarea de modelo creada; comprobar con <code>lemoria task list &lt;project-id&gt;</code>.</p>
+</div>
+<div class="phase">
+  <h3>Fase 5 &mdash; Room</h3>
+  <p>Escribe entidad, DAO y base de datos; a&ntilde;ade una siembra transaccional y convergente.</p>
+  <pre><code>./gradlew :app:compileDebugKotlin</code></pre>
+  <p><b>Entregable:</b> base creada y <code>Sembrador</code> que puede repetirse sin duplicados (en el original: 7/6/4/7/1/1 registros).</p>
+</div>
+<div class="phase">
+  <h3>Fase 6 &mdash; Repositorio</h3>
+  <p>Interpone un repositorio entre DAO y ViewModel para poder falsificar el DAO en pruebas.</p>
+  <pre><code>./gradlew :app:testDebugUnitTest --console=plain --no-daemon</code></pre>
+  <p><b>Entregable:</b> repositorio con sus pruebas JVM en verde.</p>
+</div>
+<div class="phase">
+  <h3>Fase 7 &mdash; ViewModel</h3>
+  <p>Expone estado con <code>StateFlow</code> y <code>stateIn</code>; valida antes de guardar.</p>
+  <pre><code>./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --console=plain --no-daemon</code></pre>
+  <p><b>Entregable:</b> ViewModel probado sin Android: formulario, guardado y mensajes.</p>
+</div>
+<div class="phase">
+  <h3>Fase 8 &mdash; UI</h3>
+  <p>Pantallas Compose que leen el estado con <code>collectAsStateWithLifecycle</code>.</p>
+  <pre><code>./gradlew :app:assembleDebug</code></pre>
+  <p><b>Entregable:</b> APK con registro, historial, resumen y exportaci&oacute;n CSV mediante SAF.</p>
+</div>
+<div class="phase">
+  <h3>Fase 9 &mdash; Navegaci&oacute;n</h3>
+  <p>Un NavHost ra&iacute;z con portal y grafos separados por m&oacute;dulo; instala y recorre.</p>
+  <pre><code>./gradlew :app:installDebug</code></pre>
+  <p><b>Entregable:</b> recorrido portal &rarr; m&oacute;dulo &rarr; pantalla &rarr; vuelta al portal funcionando en el dispositivo.</p>
+</div>
+<div class="phase">
+  <h3>Fase 10 &mdash; Backend</h3>
+  <p>API FastAPI con PostgreSQL: health, documentos y login con JWT para escrituras.</p>
+  <pre><code>cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+docker compose up -d db
+docker compose ps
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+curl http://localhost:8000/health</code></pre>
+  <p><b>Entregable:</b> servicio respondiendo y <code>.env</code> sin marcadores <code>CAMBIAR_AQUI</code>.</p>
+</div>
+<div class="phase">
+  <h3>Fase 11 &mdash; Tests</h3>
+  <p>Cierra la bater&iacute;a completa y registra los n&uacute;meros reales en el flujo.</p>
+  <pre><code>./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --console=plain --no-daemon
+./gradlew :app:assembleDebugAndroidTest --console=plain --no-daemon
+python -m pytest -q</code></pre>
+  <p><b>Entregable:</b> en el proyecto original: 104/104 JVM, 9 instrumentadas compiladas y 4/4 pytest.</p>
+</div>
+<div class="phase">
+  <h3>Fase 12 &mdash; Documentaci&oacute;n</h3>
+  <p>README, gu&iacute;as por tipo (tutorial, how-to, explicaci&oacute;n, referencia), ADR y vault sincronizado.</p>
+  <pre><code>lemoria vault sync &lt;project-id&gt;
+lemoria flow step &lt;prd-id&gt; document --status completed --output "README y docs actualizados"</code></pre>
+  <p><b>Entregable:</b> documentaci&oacute;n versionada con el c&oacute;digo y notas exportadas al vault.</p>
+</div>
+<div class="phase">
+  <h3>Fase 13 &mdash; Cierre</h3>
+  <p>Consolida la conversaci&oacute;n y marca el flujo como completado.</p>
+  <pre><code>lemoria conv add &lt;conv-id&gt; agent "Resumen: tareas completadas y documentaci&oacute;n actualizada"
+lemoria flow step &lt;prd-id&gt; complete --status completed
+lemoria flow status &lt;prd-id&gt;
+lemoria decision list &lt;project-id&gt;</code></pre>
+  <p><b>Entregable:</b> flujo cerrado, trazabilidad consultable y sin pasos pendientes.</p>
+</div>
+
+<!-- ============================ 6. EJERCICIOS ============================ -->
+<h1>6. Ejercicios propuestos</h1>
+<p>Hazlos sin mirar la respuesta; la pista se&ntilde;ala el archivo exacto donde est&aacute; la respuesta.</p>
+<ol>
+  <li><b>Sigue un guardado de punta a punta.</b> Describe los ocho saltos desde que se pulsa "Guardar" hasta que el Historial se actualiza.
+    <br><span class="muted">Pista:</span> <code>ui/screens/RegistroScreen.kt</code> &rarr; <code>viewmodel/RegistroViewModel.kt</code> &rarr; repositorio &rarr; DAO &rarr; <code>data/local/LemacDatabase.kt</code> &rarr; <code>docs/GUIA_ESTUDIO.md</code> &sect; 6.2.</li>
+  <li><b>Cambia la URL sin editar código Kotlin; basta con recompilar.</b> Explica que <code>app/build.gradle.kts</code> lee <code>api.base.url</code> de <code>local.properties</code> y genera <code>BuildConfig.API_BASE_URL</code>, que <code>ApiConfig.BASE_URL</code> usa como <code>const val</code>; por eso hay que recompilar con Gradle. Tambi&eacute;n qu&eacute; hosts permiten texto plano.
+    <br><span class="muted">Pista:</span> <code>data/remote/ApiConfig.kt</code> y <code>docs/INTEGRACION_API_IT3.md</code>.</li>
+  <li><b>Explica la siembra idempotente.</b> &iquest;Por qu&eacute; se puede ejecutar dos veces sin duplicar datos?
+    <br><span class="muted">Pista:</span> <code>data/local/Sembrador.kt</code>: transacci&oacute;n y comprobaci&oacute;n previa de existencia.</li>
+  <li><b>Diferencia RBAC de seguridad.</b> &iquest;Qui&eacute;n impide realmente que un <code>cliente</code> escriba?
+    <br><span class="muted">Pista:</span> <code>model/Permisos.kt</code> (visualizaci&oacute;n) frente a <code>backend/app/security.py</code> (Bearer de admin).</li>
+  <li><b>Diagnostica un 403.</b> El <code>curl</code> a <code>/documentos</code> funciona pero la escritura falla. Explica la causa y el comando correcto.
+    <br><span class="muted">Pista:</span> <code>backend/app/routers/documentos.py</code> y el comando de login con <code>-d '{"usuario":"admin","password":"admin123"}'</code>.</li>
+  <li><b>Explica el estado de las pruebas.</b> &iquest;Por qu&eacute; decimos 104/104 JVM y 9 instrumentadas "compiladas, no ejecutadas"?
+    <br><span class="muted">Pista:</span> <code>docs/GUIA_ESTUDIO.md</code> &sect; 10 y <code>docs/NOTAS_TECNICAS.md</code>.</li>
+  <li><b>Registra una decisi&oacute;n nueva.</b> Escribe el comando para decidir "sin Hilt: DI manual" y luego verif&iacute;calo.
+    <br><span class="muted">Pista:</span> <code>lemoria decision log 136316a2-36dd-43b5-aa80-05b9e97d3f22 -t "..." -d "..."</code> y <code>lemoria decision list 136316a2-36dd-43b5-aa80-05b9e97d3f22</code>; c&oacute;digo en <code>LemacApplication.kt</code>.</li>
+</ol>
+
+<!-- ============================ 7. ERRORES ============================ -->
+<h1>7. Errores comunes y soluciones</h1>
+<table>
+  <thead><tr><th>S&iacute;ntoma</th><th>Causa probable</th><th>Comando o acci&oacute;n</th></tr></thead>
+  <tbody>
+    <tr><td>La pantalla <code>documentos_api</code> queda vac&iacute;a o muestra error de red</td><td><code>api.base.url</code> apunta a una IP incorrecta (en emulador, <code>localhost</code> es el propio tel&eacute;fono)</td><td>Confirmar <code>api.base.url=http://10.0.2.2:8000/</code> en <code>local.properties</code> y reiniciar la app</td></tr>
+    <tr><td>Android bloquea la conexi&oacute;n con "cleartext traffic not permitted"</td><td>Se us&oacute; una IP/host no autorizado para HTTP plano</td><td>Usar <code>10.0.2.2</code>, <code>localhost</code> o <code>127.0.0.1</code>; si es LAN, a&ntilde;adirla a <code>domain-config</code></td></tr>
+    <tr><td>Respuesta 401 al escribir</td><td>Falta el token JWT o expir&oacute;</td><td>Repetir <code>curl -X POST http://localhost:8000/auth/login -H "Content-Type: application/json" -d '{"usuario":"admin","password":"admin123"}'</code> y enviar el token como <code>Bearer</code></td></tr>
+    <tr><td>Respuesta 403 aunque el token es v&aacute;lido</td><td>El usuario es <code>cliente</code> y la operaci&oacute;n exige rol <code>admin</code></td><td>Entrar con <code>admin/admin123</code>; revisar <code>backend/app/security.py</code></td></tr>
+    <tr><td>Las pruebas fallan despu&eacute;s de editar Kotlin</td><td>Error de compilaci&oacute;n o cambio de contrato</td><td><code>./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --console=plain --no-daemon</code></td></tr>
+    <tr><td><code>./gradlew</code> dice "adb not found" o no detecta dispositivo</td><td>SDK/platform-tools fuera del PATH o ning&uacute;n dispositivo conectado</td><td>Verificar <code>ls /home/simon/Android/Sdk</code> y conectar emulador/dispositivo; sin adb, usar solo <code>assembleDebugAndroidTest</code></td></tr>
+    <tr><td>El backend arranca pero la DB no conecta</td><td><code>DATABASE_URL</code> con placeholders o contenedor no healthy</td><td>Revisar <code>backend/.env</code>, ejecutar <code>docker compose ps</code> y esperar a <code>healthy</code>; si usas Postgres local 16.15 en 5433, no iniciar el contenedor</td></tr>
+    <tr><td>Error de firma o token al arrancar FastAPI</td><td><code>SECRET_KEY</code> sigue siendo <code>CAMBIAR_AQUI</code></td><td>Editar <code>backend/.env</code> y poner un valor real antes de <code>uvicorn app.main:app --host 0.0.0.0 --port 8000</code></td></tr>
+    <tr><td>Dependencias descargadas de m&aacute;s / fallo sin red</td><td>El wrapper intenta resolver artefactos</td><td><code>./gradlew :app:assembleDebug --offline</code> (con cach&eacute;a ya poblada)</td></tr>
+    <tr><td><code>libreoffice --convert-to pdf</code> no genera archivo</td><td>Ruta equivocada o LibreOffice ocupado con otro perfil</td><td>Ejecutar desde la ra&iacute;z con las rutas de la secci&oacute;n 9 y comprobar con <code>pdfinfo &lt;pdf&gt;</code></td></tr>
+    <tr><td>Un documento cita "105 pruebas" o el mock</td><td>Es documentaci&oacute;n hist&oacute;rica del cierre de hardening</td><td>Prevalece este documento: 104/104 JVM y backend real; <code>tools/mock_api</code> es solo referencia, no se usa como API</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================ 8. CHECKLIST ============================ -->
+<h1>8. Checklist final de estudio</h1>
+<p>Marca cada casilla solo si puedes explicarla con tus palabras y se&ntilde;alar el archivo correspondiente.</p>
+<h3>Arquitectura y código</h3>
+<ul class="checklist">
+  <li>S&eacute; explicar que hay un solo m&oacute;dulo <code>:app</code>, minSdk 33 y targetSdk 37.</li>
+  <li>S&eacute; explicar que no hay Hilt/Koin y d&oacute;nde se hace la inyecci&oacute;n manual (<code>LemacApplication.kt</code>).</li>
+  <li>Puedo dibujar el recorrido MainActivity &rarr; UnifiedApp &rarr; PortalScreen &rarr; nav &rarr; ViewModel &rarr; Repository &rarr; Room/Remote &rarr; UI.</li>
+  <li>S&eacute; decir cu&aacute;les son las dos bases Room y qu&eacute; contiene cada una.</li>
+  <li>Puedo explicar la siembra: 7 usuarios, 6 documentos, 4 dependencias, 7 versiones, 1 solicitud y 1 auditor&iacute;a SEED, transaccional y convergente.</li>
+  <li>S&eacute; explicar la diferencia entre <code>StateFlow</code> y <code>mutableStateOf</code> en este proyecto.</li>
+  <li>Puedo explicar qu&eacute; hace <code>Sembrador.kt</code> y por qu&eacute; es seguro repetirlo.</li>
+</ul>
+<h3>Backend e integraci&oacute;n</h3>
+<ul class="checklist">
+  <li>S&eacute; arrancar el backend desde cero con venv, requirements, <code>.env</code>, Docker y uvicorn.</li>
+  <li>Puedo ejecutar <code>curl</code> a <code>/health</code>, <code>/documentos</code> y <code>/auth/login</code> sin copiar ciegamente.</li>
+  <li>S&eacute; explicar que las lecturas son p&uacute;blicas y las escrituras requieren Bearer de admin.</li>
+  <li>Puedo explicar d&oacute;nde est&aacute; la URL de la API y c&oacute;mo cambiarla sin editar c&oacute;digo Kotlin; basta con recompilar.</li>
+  <li>S&eacute; explicar el proxy del emulador y el <code>adb reverse</code> del dispositivo f&iacute;sico.</li>
+  <li>Puedo nombrar los hosts con cleartext permitido y qu&eacute; hacer con una IP de LAN.</li>
+  <li>Conozco las cuentas acad&eacute;micas <code>admin/admin123</code> y <code>cliente/cliente123</code> y su alcance real.</li>
+</ul>
+<h3>Pruebas, build y trazabilidad</h3>
+<ul class="checklist">
+  <li>Puedo ejecutar y explicar los 104/104 tests JVM (33 bienestar + 71 gesti&oacute;n).</li>
+  <li>S&eacute; que las 9 instrumentadas compilan pero no se ejecutaron aqu&iacute; por falta de adb/dispositivo.</li>
+  <li>S&eacute; que el backend tiene 4/4 pytest y que hay 36/36 comprobaciones HTTP documentadas.</li>
+  <li>Puedo generar el APK de debug y nombrar su ruta exacta.</li>
+  <li>S&eacute; explicar que la release est&aacute; firmada v2 con un &uacute;nico firmante.</li>
+  <li>Puedo reproducir los 12 pasos SDD con la CLI Lemoria y explicar para qu&eacute; sirve <code>vault sync</code>.</li>
+  <li>Conozco las salvedades: mensajes "API simulada" en la UI, RBAC solo visual en Android y PDFs hist&oacute;ricos con cifras antiguas.</li>
+</ul>
+
+<!-- ============================ 9. PDF ============================ -->
+<h1>9. C&oacute;mo regenerar estos 3 PDF</h1>
+<p>
+  Los tres informes se escriben en HTML y se convierten a PDF con LibreOffice. Ejecuta desde la ra&iacute;z
+  del repositorio; los PDF quedan en <code>docs/</code> y se copian a <code>~/Descargas/</code> para entregarlos.
+</p>
+<pre><code>cd /home/simon/AndroidStudioProjects/limpio_model
+libreoffice --headless --convert-to pdf --outdir docs docs/INFORME_PARTE1_ARQUITECTURA.html
+libreoffice --headless --convert-to pdf --outdir docs docs/INFORME_PARTE2_COMPONENTES_COMANDOS.html
+libreoffice --headless --convert-to pdf --outdir docs docs/INFORME_PARTE3_GUIA_ESTUDIO.html</code></pre>
+<p class="muted"><b>Nota:</b> este comando directo puede colgarse; usar workaround (recuadro siguiente).</p>
+<div class="callout warn">
+  <b>Workaround real para la conversi&oacute;n</b>
+  El comando directo <code>libreoffice --headless --convert-to pdf --outdir docs docs/&lt;archivo&gt;.html</code> puede colgarse porque LibreOffice Writer/Web entra en bucle con <code>@page A4</code> junto a <code>h1 { page-break-before: always }</code>. El m&eacute;todo fiable: copiar el HTML a una carpeta temporal, cambiar solo esa declaraci&oacute;n a <code>page-break-before: auto</code>, convertir la copia temporal con <code>-env:UserInstallation=file:///tmp/lo_limpio_informe</code>, borrar cualquier archivo obsoleto <code>.~lock.*#</code> en <code>docs/</code> y copiar el PDF resultante a <code>docs/</code>. Los HTML originales no se modifican.
+</div>
+<pre><code>cp docs/INFORME_PARTE1_ARQUITECTURA.pdf ~/Descargas/
+cp docs/INFORME_PARTE2_COMPONENTES_COMANDOS.pdf ~/Descargas/
+cp docs/INFORME_PARTE3_GUIA_ESTUDIO.pdf ~/Descargas/</code></pre>
+<pre><code>pdfinfo docs/INFORME_PARTE1_ARQUITECTURA.pdf
+pdfinfo docs/INFORME_PARTE2_COMPONENTES_COMANDOS.pdf
+pdfinfo docs/INFORME_PARTE3_GUIA_ESTUDIO.pdf</code></pre>
+<p>
+  <b>Verificaci&oacute;n:</b> <code>pdfinfo</code> debe indicar tama&ntilde;o de p&aacute;gina A4. Este documento
+  (Parte 3) est&aacute; dise&ntilde;ado para ocupar aproximadamente 12&ndash;18 p&aacute;ginas A4 con la hoja de
+  estilo incluida: p&aacute;gina de portada, p&aacute;gina de &iacute;ndice y las diez secciones, cada una
+  empezando en p&aacute;gina nueva.
+</p>
+<!-- ============================ 10. FUENTES ============================ -->
+<h1>10. Fuentes y trazabilidad</h1>
+<h2>10.1 Documentos existentes</h2>
+<table>
+  <thead><tr><th>Documento</th><th>Para qu&eacute; sirve</th></tr></thead>
+  <tbody>
+    <tr><td><code>README.md</code></td><td>&Iacute;ndice de gu&iacute;as y traspaso; estado vigente del proyecto</td></tr>
+    <tr><td><code>docs/GUIA_ESTUDIO.md</code></td><td>Explicaci&oacute;n detallada de componentes y flujos del m&oacute;dulo bienestar</td></tr>
+    <tr><td><code>docs/GUIA_REPLICACION_COMANDOS.html</code> / <code>.pdf</code></td><td>Instant&aacute;nea hist&oacute;rica del 19-11-2026 con comandos y plantilla SDD</td></tr>
+    <tr><td><code>docs/INFORME_ARQUITECTURA.pdf</code></td><td>Informe hist&oacute;rico de arquitectura (Parte 1)</td></tr>
+    <tr><td><code>docs/BACKEND_FASTAPI_POSTGRES.md</code></td><td>Backend real: entorno, Docker, endpoints y credenciales acad&eacute;micas</td></tr>
+    <tr><td><code>docs/INTEGRACION.md</code></td><td>Fusi&oacute;n de los dos m&oacute;dulos en un solo APK</td></tr>
+    <tr><td><code>docs/INTEGRACION_API_IT3.md</code></td><td>Contrato <code>GET /documentos</code>, ruta <code>documentos_api</code> y comprobaciones HTTP</td></tr>
+    <tr><td><code>docs/RELEASE_FIRMADA.md</code></td><td>Generaci&oacute;n y verificaci&oacute;n de la release firmada</td></tr>
+    <tr><td><code>docs/DISERTACION.md</code></td><td>Guion de defensa: ideas clave para explicar el proyecto en voz alta</td></tr>
+    <tr><td><code>docs/NOTAS_TECNICAS.md</code></td><td>Los 12 pasos SDD y decisiones t&eacute;cnicas</td></tr>
+    <tr><td><code>tools/mock_api/README.md</code></td><td><b>Solo mock hist&oacute;rico</b>: contrato de referencia, no se usa como API real</td></tr>
+  </tbody>
+</table>
+
+<h2>10.2 Los 12 pasos SDD con comandos</h2>
+<p>Extra&iacute;dos de <code>docs/NOTAS_TECNICAS.md</code>. Los corchetes indican valores que debes sustituir.</p>
+<table>
+  <thead><tr><th>Paso</th><th>Comando(s)</th></tr></thead>
+  <tbody>
+    <tr><td>1. Proyecto / contexto</td><td><code>lemoria project list</code></td></tr>
+    <tr><td>2. Conversaci&oacute;n</td><td><code>lemoria conv create &lt;project-id&gt; -t "..."</code><br><code>lemoria conv add &lt;cid&gt; user "..."</code></td></tr>
+    <tr><td>3. PRD / flujo</td><td><code>lemoria flow start &lt;project-id&gt; "..."</code></td></tr>
+    <tr><td>4. Tareas INVEST</td><td><code>lemoria task create &lt;project-id&gt; &lt;prd-id&gt; -t "..." -d "..."</code></td></tr>
+    <tr><td>5. PRD completado</td><td><code>lemoria flow step &lt;prd-id&gt; prd --status completed</code></td></tr>
+    <tr><td>6. Delegaci&oacute;n a agentes</td><td>Asignaci&oacute;n de tareas a implementation/testing/documentation agent</td></tr>
+    <tr><td>7. Decisi&oacute;n / ADR</td><td><code>lemoria decision log &lt;project-id&gt; -t "..." -d "..."</code></td></tr>
+    <tr><td>8. Documentaci&oacute;n</td><td>README, gu&iacute;as <code>docs/</code> y notas de vault en el mismo cambio que el c&oacute;digo</td></tr>
+    <tr><td>9. Sincronizaci&oacute;n</td><td><code>lemoria vault sync &lt;project-id&gt;</code></td></tr>
+    <tr><td>10. Consolidaci&oacute;n</td><td><code>lemoria conv add &lt;cid&gt; agent "..."</code> y <code>lemoria decision list &lt;project-id&gt;</code></td></tr>
+    <tr><td>11. Verificaci&oacute;n</td><td><code>lemoria flow list &lt;project-id&gt;</code> y <code>lemoria flow status &lt;prd-id&gt;</code></td></tr>
+    <tr><td>12. Cierre</td><td><code>lemoria flow step &lt;prd-id&gt; complete --status completed</code></td></tr>
+  </tbody>
+</table>
+
+<h2>10.3 IDs de esta entrega</h2>
+<table>
+  <thead><tr><th>Identificador</th><th>Valor</th></tr></thead>
+  <tbody>
+    <tr><td>project-id</td><td><code>136316a2-36dd-43b5-aa80-05b9e97d3f22</code></td></tr>
+    <tr><td>prd-id</td><td><code>34fa7eb5-e839-4a2c-8c15-66c659b7b9bb</code></td></tr>
+    <tr><td>conv-id</td><td><code>0dc8f236-59ba-4762-a5e9-b664d43cfa12</code></td></tr>
+    <tr><td>task-id</td><td><code>f3dac113-9054-4902-8572-22e1e67d17e4</code></td></tr>
+  </tbody>
+</table>
+
+<h2>10.4 Salvedades que deben decirse en voz alta</h2>
+<ul>
+  <li>La interfaz y algunos mensajes siguen diciendo "API simulada" aunque el backend en <code>backend/</code> es real.</li>
+  <li>La pantalla remota de Android no env&iacute;a cabecera <code>Bearer</code>: el RBAC del cliente es solo de visualizaci&oacute;n; la autoridad est&aacute; en el backend.</li>
+  <li><code>backend/.env</code> todav&iacute;a contiene marcadores <code>CAMBIAR_AQUI</code> que hay que reemplazar antes de usar el sistema fuera del entorno acad&eacute;mico.</li>
+  <li>Las 9 pruebas instrumentadas est&aacute;n compiladas pero no ejecutadas en este entorno (sin adb/dispositivo).</li>
+  <li>Los PDF hist&oacute;ricos citan 105 pruebas y el mock API; el estado vigente es 104 pruebas JVM y backend FastAPI + PostgreSQL real.</li>
+</ul>
+
+<div class="footer-note">
+  <b>Informe de traspaso &mdash; Parte 3: Gu&iacute;a de estudio y replicaci&oacute;n.</b>
+  Ra&iacute;z: /home/simon/AndroidStudioProjects/limpio_model &middot;
+  project-id: 136316a2-36dd-43b5-aa80-05b9e97d3f22 &middot;
+  prd-id: 34fa7eb5-e839-4a2c-8c15-66c659b7b9bb &middot;
+  conv-id: 0dc8f236-59ba-4762-a5e9-b664d43cfa12 &middot;
+  task-id: f3dac113-9054-4902-8572-22e1e67d17e4.
+</div>
+
+</body>
+</html>
