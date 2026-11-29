@@ -53,6 +53,20 @@ Incluye estos identificadores cuando hables del trabajo documentado o de su segu
 - **Guía maestra de estudio y replicación (PDF, si está generado en tu equipo):** `~/Descargas/Guia_Estudio_y_Replicacion_Lemac_DataLab.pdf` (fuente editable: [docs/GUIA_REPLICACION_COMANDOS.html](docs/GUIA_REPLICACION_COMANDOS.html)). Si ese archivo no existe en tu máquina, puedes abrir la fuente HTML o regenerar el PDF desde ella.
 - **Importante:** los PDF y el HTML maestro son **instantáneas históricas del 19 de noviembre de 2026**. Para el estado actual (backend real, 104 pruebas y release firmada) prevalecen este README y los documentos Markdown enlazados arriba.
 
+### Informe de traspaso en 3 PDF (nuevo)
+
+Conjunto nuevo de tres PDF en A4 para estudiar el traspaso, con fuentes HTML editables:
+
+- [Parte 1: Arquitectura general](docs/INFORME_PARTE1_ARQUITECTURA.pdf) — 26 páginas A4 (fuente editable: [docs/INFORME_PARTE1_ARQUITECTURA.html](docs/INFORME_PARTE1_ARQUITECTURA.html)).
+- [Parte 2: Componentes y comandos](docs/INFORME_PARTE2_COMPONENTES_COMANDOS.pdf) — 32 páginas A4 (fuente editable: [docs/INFORME_PARTE2_COMPONENTES_COMANDOS.html](docs/INFORME_PARTE2_COMPONENTES_COMANDOS.html)).
+- [Parte 3: Guía de estudio y replicación](docs/INFORME_PARTE3_GUIA_ESTUDIO.pdf) — 20 páginas A4 (fuente editable: [docs/INFORME_PARTE3_GUIA_ESTUDIO.html](docs/INFORME_PARTE3_GUIA_ESTUDIO.html)).
+
+Las copias también se entregaron en `~/Descargas` como `Informe_Limac_Parte1_Arquitectura.pdf`, `Informe_Limac_Parte2_Componentes_y_Comandos.pdf` e `Informe_Limac_Parte3_Guia_de_Estudio.pdf`.
+
+Este conjunto **reemplaza** el antiguo PDF maestro único de 64 páginas para fines de estudio; los PDF anteriores se conservan como instantáneas históricas.
+
+Trazabilidad: PRD `34fa7eb5-e839-4a2c-8c15-66c659b7b9bb`; tareas `fe85e0bd`, `67a26b8a`, `f3dac113`, `1ecfa403`; commit `557959d`. Push pendiente de credenciales de GitHub (`could not read Username for 'https://github.com'`).
+
 ### Requisitos previos (lo que debes tener instalado)
 
 - **Android Studio** (entorno de desarrollo para Android; incluye herramientas para compilar y probar). Debe soportar AGP 9.2.1.
@@ -608,6 +622,8 @@ Documentacion detallada:
 ## Guía maestra de estudio y replicación
 
 La guía maestra reúne en un solo documento el estudio del proyecto y su replicación desde cero. Su fuente editable es [docs/GUIA_REPLICACION_COMANDOS.html](docs/GUIA_REPLICACION_COMANDOS.html) y la versión final para leer o imprimir es el PDF `~/Descargas/Guia_Estudio_y_Replicacion_Lemac_DataLab.pdf` (51 páginas).
+
+> Nota histórica: las 51 páginas corresponden a la instantánea del 19-11-2026. Para el estudio vigente, consulta el bloque «Informe de traspaso en 3 PDF (nuevo)» más arriba — [Parte 1](docs/INFORME_PARTE1_ARQUITECTURA.pdf), [Parte 2](docs/INFORME_PARTE2_COMPONENTES_COMANDOS.pdf) y [Parte 3](docs/INFORME_PARTE3_GUIA_ESTUDIO.pdf) —, que reemplaza al PDF maestro único para fines de estudio.
 
 Contenido de la guía:
 

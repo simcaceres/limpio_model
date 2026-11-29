@@ -210,3 +210,46 @@ adb devices
 | 2026-11-15 | IT3: `GET /documentos` con Retrofit/Gson/OkHttp, pantalla "Documentos en línea", 14 pruebas nuevas; `BASE_URL` corregida a `http://10.0.2.2:8000/` y 5 pruebas de regresión. Suite real 76 → 95 (el informe de IT3 cito 90 por omitir `ApiConfigTest` del inventario). | `d648c7e` |
 | 2026-11-12 | Informe de arquitectura y guías a 76/33/43 pruebas; guía maestra de estudio y replicación. | `8e87e82`, `a80f3f8` |
 | 2026-11-04 | Flujo de cámara `TakePicture`/`FileProvider`/EXIF y semántica de edición de registros. | `452b274` |
+
+---
+
+## [2026-11-29] Informe de traspaso en 3 PDF
+
+**Estado:** entregado, verificado y revisado; commit `557959d` — **sin push** por falta de credenciales HTTPS de GitHub.
+
+### Identificadores
+
+| Dato | Valor |
+|---|---|
+| project-id | `136316a2-36dd-43b5-aa80-05b9e97d3f22` |
+| prd-id | `34fa7eb5-e839-4a2c-8c15-66c659b7b9bb` |
+| tasks | `fe85e0bd`, `67a26b8a`, `f3dac113`, `1ecfa403` |
+| commit | `557959d` (pendiente de push) |
+
+### Entregable
+
+- **3 fuentes HTML editables y 3 PDF en A4:** [INFORME_PARTE1_ARQUITECTURA.pdf](INFORME_PARTE1_ARQUITECTURA.pdf) (26 páginas), [INFORME_PARTE2_COMPONENTES_COMANDOS.pdf](INFORME_PARTE2_COMPONENTES_COMANDOS.pdf) (32 páginas) y [INFORME_PARTE3_GUIA_ESTUDIO.pdf](INFORME_PARTE3_GUIA_ESTUDIO.pdf) (20 páginas). Fuentes: `INFORME_PARTE1_ARQUITECTURA.html`, `INFORME_PARTE2_COMPONENTES_COMANDOS.html`, `INFORME_PARTE3_GUIA_ESTUDIO.html`.
+- **Copias entregadas en `~/Descargas`:** `Informe_Limac_Parte1_Arquitectura.pdf`, `Informe_Limac_Parte2_Componentes_y_Comandos.pdf`, `Informe_Limac_Parte3_Guia_de_Estudio.pdf`.
+- Este conjunto **reemplaza** el antiguo PDF maestro único de 64 páginas para fines de estudio; los PDF anteriores quedan como instantáneas históricas.
+
+### Decisiones
+
+| ID | Decisión |
+|---|---|
+| `40642608` | Entregar el informe de traspaso como 3 PDF en lugar de un único documento maestro. |
+| `2437339e` | Explicar cada componente por separado y asociarle su comando de verificación (Parte 2). |
+| `efcab81c` | Generar los PDF desde HTML con LibreOffice en vez de redactarlos directamente. |
+
+### Conversión HTML → PDF: cautela real
+
+- El comando directo `libreoffice --headless --convert-to pdf --outdir docs <archivo>.html` **puede colgarse** por la combinación de `@page A4` con `h1 { page-break-before: always }` en la hoja de estilo.
+- **Método que funciona:** partir de una copia temporal del HTML con `page-break-before:auto`, ejecutar LibreOffice con un perfil aislado (`-env:UserInstallation=file:///tmp/lo_limpio_informe`), eliminar los archivos de bloqueo obsoletos `.~lock.*#`, y copiar el PDF resultante a `docs/` y a `~/Descargas`.
+- Comprobar el resultado con `pdfinfo`: 26 / 32 / 20 páginas, formato A4.
+
+### QA y revisión
+
+- **0 fallos duros** en la verificación de contenido y enlaces. Revisión: **APROBADO CON OBSERVACIONES**, con **4 correcciones aplicadas**.
+
+### Seguimiento
+
+- Push pendiente de `557959d`: GitHub responde `could not read Username for 'https://github.com'`; el branch local queda **2 commits ahead of origin/presentacion**.
