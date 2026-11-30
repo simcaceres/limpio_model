@@ -61,6 +61,8 @@ Conjunto nuevo de tres PDF en A4 para estudiar el traspaso, con fuentes HTML edi
 - [Parte 2: Componentes y comandos](docs/INFORME_PARTE2_COMPONENTES_COMANDOS.pdf) — 32 páginas A4 (fuente editable: [docs/INFORME_PARTE2_COMPONENTES_COMANDOS.html](docs/INFORME_PARTE2_COMPONENTES_COMANDOS.html)).
 - [Parte 3: Guía de estudio y replicación](docs/INFORME_PARTE3_GUIA_ESTUDIO.pdf) — 20 páginas A4 (fuente editable: [docs/INFORME_PARTE3_GUIA_ESTUDIO.html](docs/INFORME_PARTE3_GUIA_ESTUDIO.html)).
 
+Los 3 informes incluyen un recuadro «Empieza aquí» y un glosario breve en las Partes 1 y 2; para construir, empezar por la Parte 3, sección 5, Fase 1.
+
 Las copias también se entregaron en `~/Descargas` como `Informe_Limac_Parte1_Arquitectura.pdf`, `Informe_Limac_Parte2_Componentes_y_Comandos.pdf` e `Informe_Limac_Parte3_Guia_de_Estudio.pdf`.
 
 Este conjunto **reemplaza** el antiguo PDF maestro único de 64 páginas para fines de estudio; los PDF anteriores se conservan como instantáneas históricas.

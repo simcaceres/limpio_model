@@ -240,11 +240,13 @@ adb devices
 | `2437339e` | Explicar cada componente por separado y asociarle su comando de verificación (Parte 2). |
 | `efcab81c` | Generar los PDF desde HTML con LibreOffice en vez de redactarlos directamente. |
 
+- **2026-11-30 — Mejora de claridad de los informes:** decisión `bbbe5ebb-997a-472e-beee-3479e0b54d3d` («Alcance minimo en la mejora de informes»). Se añadió el bloque «Empieza aquí: por dónde leer y por dónde construir» justo tras la portada de los 3 informes y un glosario breve en lenguaje sencillo en Parte 1 y Parte 2 (Parte 3 ya tenía glosario express), sin reordenar ni reescribir el resto. Commit `773dc14` (3 HTML + 3 PDF); push pendiente por credenciales HTTPS de GitHub. La guía remite a leer Parte 1, usar Parte 2 y, para construir, empezar por Parte 3, sección 5, Fase 1 y seguir las fases 1→13.
+
 ### Conversión HTML → PDF: cautela real
 
 - El comando directo `libreoffice --headless --convert-to pdf --outdir docs <archivo>.html` **puede colgarse** por la combinación de `@page A4` con `h1 { page-break-before: always }` en la hoja de estilo.
 - **Método que funciona:** partir de una copia temporal del HTML con `page-break-before:auto`, ejecutar LibreOffice con un perfil aislado (`-env:UserInstallation=file:///tmp/lo_limpio_informe`), eliminar los archivos de bloqueo obsoletos `.~lock.*#`, y copiar el PDF resultante a `docs/` y a `~/Descargas`.
-- Comprobar el resultado con `pdfinfo`: 26 / 32 / 20 páginas, formato A4.
+- Comprobar el resultado con `pdfinfo`: 27 / 33 / 20 páginas, formato A4.
 
 ### QA y revisión
 
