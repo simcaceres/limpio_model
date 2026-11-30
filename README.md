@@ -40,6 +40,7 @@ Incluye estos identificadores cuando hables del trabajo documentado o de su segu
 |---|---|---|
 | Guía de estudio (principiantes + técnica) | Glosario, mapa de carpetas, arquitectura por capas, recorrido pantalla a pantalla y detalle de componentes | [docs/GUIA_ESTUDIO.md](docs/GUIA_ESTUDIO.md) |
 | Notas técnicas y SDD | Flujo SDD con Lemoria (pasos y comandos), ADRs, trazabilidad de commits y estado del hardening | [docs/NOTAS_TECNICAS.md](docs/NOTAS_TECNICAS.md) |
+| Guía de defensa P3 (DSY1105) | Preparación individual: los 7 puntos exigidos, dónde está cada parte en el proyecto, comandos de comprobación y checklist imprimible | [docs/GUIA_DEFENSA_P3.md](docs/GUIA_DEFENSA_P3.md) |
 | Backend FastAPI + PostgreSQL (backend real) | Arquitectura, endpoints, usuarios demo, arranque Linux/Windows, `DATABASE_URL`, `SECRET_KEY`, firewall y configuración del cliente Android | [docs/BACKEND_FASTAPI_POSTGRES.md](docs/BACKEND_FASTAPI_POSTGRES.md) |
 | Release firmada (Semana 15) | Checklist con estado real, keystore externo, credenciales locales, `assembleRelease` y verificación con `apksigner` | [docs/RELEASE_FIRMADA.md](docs/RELEASE_FIRMADA.md) |
 | API simulada (mock, contrato de referencia) | Contrato JSON y arranque histórico del servidor Python; **ya no es la API que consume la app** | [tools/mock_api/README.md](tools/mock_api/README.md) |

@@ -4,6 +4,12 @@ Registro cronológico de decisiones técnicas, verificación y trazabilidad del 
 
 > **Estado vigente (2026-11-25):** la API de documentos es un **backend FastAPI + PostgreSQL real** (`backend/`); `tools/mock_api` queda como contrato de referencia. La suite JVM es de **104/104 pruebas** (33 bienestar + 71 gestión documental; `ApiConfigTest` tiene 4 pruebas desde que la URL sale de `local.properties`). Las secciones fechadas del 19-11-2026 conservan las cifras de su momento (105 = 33 + 72). Guías actuales: [BACKEND_FASTAPI_POSTGRES.md](BACKEND_FASTAPI_POSTGRES.md) y [RELEASE_FIRMADA.md](RELEASE_FIRMADA.md).
 
+## [2026-11-30] Guía de defensa P3 (cambio solo documental)
+
+- **Entregable:** [GUIA_DEFENSA_P3.md](GUIA_DEFENSA_P3.md), guía corta en español con los 7 puntos de la Aclaración Final P3 del profesor Bastián Lisperguer (`~/Descargas/notas_3/prueba nota.docx`): mapa rápido, rutas reales verificadas, comandos de comprobación y checklist imprimible. No hay requerimientos nuevos: defensa individual, sin IA ni apoyo de compañeros y sin funcionalidades nuevas de última hora. No se modificó código Android ni se ejecutaron pasos de flow o commits en este cambio.
+- **ADR:** `e0dd8efa-1503-4bce-98af-8c7108cee548` («Guia de defensa como documento separado»).
+- **Trazabilidad Lemoria:** project-id `136316a2-36dd-43b5-aa80-05b9e97d3f22`; prd-id `bd5e51db-b24d-4f23-bbcc-d9e62561be51`; conv-id `1344974a-6776-4d7b-9fa1-954f7ed036a8`; task-id `3ea592dc-774c-473c-bde9-7410c9c778ba`. Enlazada desde el índice de guías del README.
+
 ---
 
 ## Flujo de trabajo SDD con Lemoria (manual de traspaso)
