@@ -110,6 +110,39 @@
   </div>
 </section>
 
+<!-- ==================== GUÍA DE INICIO (añadida) ==================== -->
+<section>
+  <div class="callout tip">
+    <b>Empieza aquí: por dónde leer y por dónde construir</b>
+    <ol>
+      <li><b>Primero lee la Parte 1</b> (<code>INFORME_PARTE1_ARQUITECTURA.pdf</code>): da la visión general sin entrar en cada archivo.</li>
+      <li><b>Después usa la Parte 2</b> cuando necesites saber qué hace una pieza concreta y qué comando la verifica.</li>
+      <li><b>Para construir o replicar el sistema, empieza por la Parte 3, sección 5 «Ruta de estudio C», Fase 1 — Requisitos</b> y sigue las fases 1 → 13 en orden.</li>
+      <li><b>Si solo tienes 30 minutos:</b> lee el glosario y después la Ruta A de la Parte 3 (sección 3).</li>
+    </ol>
+  </div>
+  <p class="muted">Estás leyendo la <b>Parte 2 de 3</b>. El resto del informe se mantiene igual; esta guía solo aclara por dónde empezar.</p>
+
+  <h2>Palabras que pueden sonar raras (glosario breve)</h2>
+  <table class="avoid">
+    <thead><tr><th style="width:28%">Palabra</th><th>Qué significa aquí, en sencillo</th></tr></thead>
+    <tbody>
+      <tr><td><b>APK</b></td><td>El archivo que se instala en el móvil; se obtiene al compilar.</td></tr>
+      <tr><td><b>Gradle / <code>./gradlew</code></b></td><td>El programa que compila, prueba y empaqueta el proyecto. No hay que instalarlo aparte: el wrapper lo descarga.</td></tr>
+      <tr><td><b>Kotlin</b></td><td>El lenguaje de programación en el que está escrita la app.</td></tr>
+      <tr><td><b>Compose</b></td><td>La forma de dibujar las pantallas escribiendo código, sin archivos de diseño XML.</td></tr>
+      <tr><td><b>Room</b></td><td>La "libreta" local donde la app guarda datos dentro del móvil.</td></tr>
+      <tr><td><b>DAO</b></td><td>Las operaciones para usar esa libreta: insertar, borrar, listar.</td></tr>
+      <tr><td><b>ViewModel</b></td><td>La memoria de una pantalla: conserva lo que se está viendo aunque gires el móvil.</td></tr>
+      <tr><td><b>Repositorio</b></td><td>El intermediario que decide si un dato viene del móvil o del servidor.</td></tr>
+      <tr><td><b>Retrofit</b></td><td>El traductor que convierte las llamadas al servidor en datos que la app entiende.</td></tr>
+      <tr><td><b>JWT / Bearer</b></td><td>Un "pase" que da el servidor al iniciar sesión y que se exige para escribir.</td></tr>
+      <tr><td><b>ADB</b></td><td>El puente entre el ordenador y el móvil para instalar la app o ver pruebas.</td></tr>
+      <tr><td><b>ADR</b></td><td>Una nota corta que explica por qué se eligió una opción técnica.</td></tr>
+    </tbody>
+  </table>
+</section>
+
 <!-- ============================ 2. CÓMO USAR ============================ -->
 <h1>2. C&oacute;mo usar esta tabla</h1>
 
