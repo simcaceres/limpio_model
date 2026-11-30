@@ -9,9 +9,8 @@ services:
       # Obligatorio: define POSTGRES_PASSWORD en el entorno antes de levantar el contenedor.
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD}
     ports:
-      # Windows: host 5432 -> contenedor 5432 (coincide con .env.example).
-      # Si el host ya usa 5432, cambiar el lado izquierdo y DATABASE_URL.
-      - "5432:5432"
+      # En este equipo se usa host 5434 -> contenedor 5432 porque 5432/5433 están ocupados.
+      - "5434:5432"
     volumes:
       - limpio_pgdata:/var/lib/postgresql/data
       # El esquema lo entrega db-agent en backend/db/schema.sql.

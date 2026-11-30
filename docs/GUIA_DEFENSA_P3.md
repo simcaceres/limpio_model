@@ -10,6 +10,41 @@
 - **No añadas funcionalidades nuevas a última hora**: no conviene arriesgar la estabilidad de lo que ya funciona. Tampoco hay que crear un backend nuevo.
 - **Orden recomendado:** abrir → ejecutar → localizar → explicar → modificar algo sencillo → volver a comprobar.
 
+## Arranque del backend (se hace fuera de Android Studio)
+
+Android Studio solo compila y ejecuta la app: **no levanta el servidor**. El backend FastAPI se arranca en una terminal del sistema y debe quedar corriendo mientras pruebas la app.
+
+```bash
+cd ~/AndroidStudioProjects/limpio_model/backend
+docker compose up -d --wait
+nohup .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 > /tmp/limpio_backend_uvicorn.log 2>&1 &
+```
+
+Comprueba que responde:
+
+```bash
+curl http://localhost:8000/health
+curl http://localhost:8000/documentos
+```
+
+**Red:** en el PC usa `http://localhost:8000/...`. Desde el emulador la app usa `http://10.0.2.2:8000/`, que es el valor por defecto de `api.base.url`: **no lo cambies a `localhost`**. Que `curl http://10.0.2.2:8000/...` dé timeout desde el PC es normal: `10.0.2.2` solo existe dentro del emulador.
+
+**Dispositivo físico:** si usas un móvil real, ejecuta `adb reverse tcp:8000 tcp:8000` y entonces la URL del móvil puede ser `http://localhost:8000/`; también puedes usar la IP de la LAN.
+
+Ese `localhost` es solo dentro del móvil con `adb reverse`: no lo escribas en `api.base.url` del proyecto; la configuración de la app por defecto para el emulador es `10.0.2.2` y las pruebas de configuración rechazan el loopback del PC.
+
+**Si falla** (desde la raíz del repositorio):
+
+```bash
+ss -ltnp | grep -E ':8000|:5434'
+docker compose -f backend/docker-compose.yml ps
+tail -n 20 /tmp/limpio_backend_uvicorn.log
+```
+
+Si 5432 o 5433 están ocupados, este equipo usa el puerto **5434**. No cambies solo un sitio: `backend/docker-compose.yml` y `DATABASE_URL` deben apuntar al mismo puerto. El archivo `.env` es local y está ignorado por Git.
+
+> Deja el backend corriendo mientras pruebas la app; si reinicias la máquina hay que volver a levantarlo.
+
 Cada punto siguiente tiene tres partes: qué debes poder decir/hacer, los archivos reales del proyecto y un comando o acción concreta para comprobarlo.
 
 ## Mapa rápido de los 7 puntos

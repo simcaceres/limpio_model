@@ -10,6 +10,13 @@ Registro cronológico de decisiones técnicas, verificación y trazabilidad del 
 - **ADR:** `e0dd8efa-1503-4bce-98af-8c7108cee548` («Guia de defensa como documento separado»).
 - **Trazabilidad Lemoria:** project-id `136316a2-36dd-43b5-aa80-05b9e97d3f22`; prd-id `bd5e51db-b24d-4f23-bbcc-d9e62561be51`; conv-id `1344974a-6776-4d7b-9fa1-954f7ed036a8`; task-id `3ea592dc-774c-473c-bde9-7410c9c778ba`. Enlazada desde el índice de guías del README.
 
+## [2026-11-30] Arranque del backend en la guía de defensa P3
+
+- Se añadió la sección [«Arranque del backend (se hace fuera de Android Studio)»](GUIA_DEFENSA_P3.md#arranque-del-backend-se-hace-fuera-de-android-studio): Android Studio solo compila/ejecuta la app; FastAPI se levanta en una terminal (`docker compose up -d --wait` y `uvicorn` en el puerto 8000) y se verifica con `curl /health` y `curl /documentos`. En el PC se usa `localhost`; desde el emulador la app usa `http://10.0.2.2:8000/` (valor por defecto de `api.base.url`); con móvil real, `adb reverse tcp:8000 tcp:8000` o la IP de la LAN.
+- **Puerto 5434:** se usa para la base del backend por conflicto de puertos en este equipo (5432 y 5433 ocupados). `backend/docker-compose.yml` y `DATABASE_URL` deben apuntar al mismo puerto; no se cambia solo un sitio. `backend/.env` es **local y está ignorado por Git**: no se versionan ni se documentan secretos.
+- **ADR:** `5244d5d4-612e-4d0c-b6ac-a3d6bca0dae5` («Puerto local 5434 para la BD del backend demo»).
+- **Trazabilidad Lemoria:** project-id `136316a2-36dd-43b5-aa80-05b9e97d3f22`; prd-id `6617a7b4-9f8f-4df0-bbb3-47c3286c76d3`; conv-id `8160a534-144f-4714-a24e-f8fba625716b`; task-id `1088929c-86ce-47ab-b158-b63768987ba1`. Cambio solo documental: sin commit ni pasos de `flow`.
+
 ---
 
 ## Flujo de trabajo SDD con Lemoria (manual de traspaso)
@@ -65,7 +72,7 @@ Inclúyelos en reportes y trazabilidad cuando corresponda:
 ## [2026-11-25] Backend real, URL configurable y release firmada
 
 - **Backend FastAPI + PostgreSQL** en `backend/`: `app/main.py` (CORS, lifespan, `/health`, `/docs`), `app/routers/documentos.py` (CRUD), `app/routers/auth.py` (login), `app/schemas.py` (alias camelCase identicos a `DocumentoDto.kt`), `app/security.py` (PBKDF2 + JWT HS256), `app/dependencies.py` (401/403), `app/seed.py` (siembra idempotente desde `tools/mock_api/documentos.json`) y `db/schema.sql`. El mock de `tools/mock_api` queda como **contrato de referencia**, no como API en uso. Usuarios **demo académico**: `admin`/`admin123` y `cliente`/`cliente123`; no son credenciales reales.
-- **Verificación backend:** `pytest -q` → 4/4; 36/36 comprobaciones HTTP sobre uvicorn; `GET /documentos` identico campo a campo al JSON de referencia. `docker-compose.yml` entrega **PostgreSQL 17 en el host 5432** (Windows); la base local de verificación de este equipo es **PostgreSQL 16.15 en 5433**.
+- **Verificación backend:** `pytest -q` → 4/4; 36/36 comprobaciones HTTP sobre uvicorn; `GET /documentos` identico campo a campo al JSON de referencia. `docker-compose.yml` entrega **PostgreSQL 17 en el host 5432** (Windows); la base local de verificación de este equipo es **PostgreSQL 16.15 en 5433**. En este equipo ese mapeo se cambió después a 5434 por conflicto de puertos; ver la entrada del 30-11 y el ADR `5244d5d4-612e-4d0c-b6ac-a3d6bca0dae5`.
 - **Configuración Android:** `app/build.gradle.kts` genera `BuildConfig.API_BASE_URL` desde `api.base.url` de `local.properties` (default `http://10.0.2.2:8000/`). `ApiConfig.kt` ya no contiene la IP; `ApiConfigTest` pasó de 5 a 4 pruebas y valida invariantes. Con HTTPS no se toca cleartext; con HTTP a una IP LAN se agrega esa IP al `domain-config` de `network_security_config.xml`, sin habilitar cleartext global.
 - **Release:** `assembleRelease` → `BUILD SUCCESSFUL`; APK en `app/build/outputs/apk/release/app-release.apk` firmado con keystore externo `/home/simon/Descargas/limpio_moviles-release.jks` (alias `appRelease`, RSA 2048, 10 000 días), credenciales en archivo local separado y `local.properties` (no versionados). `apksigner verify --verbose --print-certs` → `Verifies`, esquema v2, DN `CN=Limpio Moviles Release, OU=DSY1105, O=limpio_moviles, L=Santiago, ST=RM, C=CL`. **Pendiente:** instalación y prueba desde launcher (sin evidencia del estudiante).
 - **Tests Android:** 104/104 JVM (33 + 71), 0 fallos; 9 instrumentadas compiladas y sin ejecutar por falta de `adb`/dispositivo.

@@ -77,6 +77,7 @@ DATABASE_URL=postgresql://<USUARIO_DEMO>:<CLAVE_DEMO_DEL_ENV_EXAMPLE>@localhost:
 
 # Linux de verificación, compartiendo el Postgres local en 5433:
 # DATABASE_URL=postgresql://<USUARIO_DEMO>:<CLAVE_DEMO_DEL_ENV_EXAMPLE>@localhost:5433/limpio_documentos
+# En este equipo de trabajo el compose publica 5434 (5432/5433 ocupados): DATABASE_URL debe usar localhost:5434.
 
 SECRET_KEY=<VALOR_ALEATORIO_GENERADO_POR_TI>
 ACCESS_TOKEN_EXPIRE_MINUTES=60
@@ -104,7 +105,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env        # editar DATABASE_URL y SECRET_KEY
 
-# Opción A: Postgres 17 en contenedor (puerto host 5432)
+# Opción A: Postgres 17 en contenedor (puerto host 5434 en este equipo; 5432 era el entorno Windows histórico)
 docker compose up -d db
 docker compose ps           # esperar a que el healthcheck diga healthy
 

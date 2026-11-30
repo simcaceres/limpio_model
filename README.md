@@ -48,6 +48,8 @@ Incluye estos identificadores cuando hables del trabajo documentado o de su segu
 | Integración de los dos módulos | Cómo se unificaron bienestar y gestión documental en un solo APK | [docs/INTEGRACION.md](docs/INTEGRACION.md) |
 | Integración API REST (IT3) | Origen histórico del contrato `GET /documentos` con Retrofit | [docs/INTEGRACION_API_IT3.md](docs/INTEGRACION_API_IT3.md) |
 
+> Antes de probar la app, arranca el backend fuera de Android Studio: [Arranque del backend en la guía P3](docs/GUIA_DEFENSA_P3.md#arranque-del-backend-se-hace-fuera-de-android-studio).
+
 ### Dónde está el PDF
 
 - **En el repositorio:** [docs/INFORME_ARQUITECTURA.pdf](docs/INFORME_ARQUITECTURA.pdf) (informe de arquitectura, versión PDF).
@@ -76,7 +78,7 @@ Trazabilidad: PRD `34fa7eb5-e839-4a2c-8c15-66c659b7b9bb`; tareas `fe85e0bd`, `67
 - **JDK 17 o superior** (Java Development Kit: herramientas para compilar código Java/Kotlin). Android Studio suele traer uno compatible.
 - **Android SDK 37** (paquete de herramientas y librerías de Android; se instala desde el SDK Manager de Android Studio).
 - **Python 3.11 o superior** (para el backend FastAPI en Linux/Windows; en Windows se usa `py -3.13`). Comprueba con `python3 --version` en Linux o `py -3.13 --version` en Windows.
-- **PostgreSQL** con Docker (`docker compose up -d db`) o una instalación local. El compose entrega Postgres **17 en el puerto 5432**; la base local de verificación de este equipo es **PostgreSQL 16.15 en el puerto 5433**.
+- **PostgreSQL** con Docker (`docker compose up -d db`) o una instalación local. En este equipo el compose publica Postgres **17 en el host 5434** porque 5432 (cluster del sistema) y 5433 (`lemoria-db`) están ocupados; 5432/5433 corresponden a despliegues históricos u otros servicios.
 - Un **emulador** (teléfono virtual dentro del PC) o un **dispositivo físico** con Android 13 (API 33) o superior.
 - Conexión a Internet la primera vez para que **Gradle** (herramienta que compila el proyecto) descargue dependencias.
 
@@ -172,7 +174,7 @@ cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env              # revisar DATABASE_URL y SECRET_KEY
-docker compose up -d db           # Postgres 17, host 5432
+docker compose up -d db           # Postgres 17, host 5434 en este equipo
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
@@ -189,7 +191,7 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 También está `backend/run_backend.bat`. Si se usa Postgres local en lugar de Docker, no hace falta el contenedor. En Windows hay que crear una **regla entrante TCP 8000** en el firewall.
 
-- `DATABASE_URL` va en `.env` y **depende del entorno**: `localhost:5432` con el compose (Postgres 17 para Windows) o `localhost:5433` con la base local de verificación de este equipo (**PostgreSQL 16.15**). Ver [backend/.env.example](backend/.env.example).
+- `DATABASE_URL` va en `.env` y **depende del entorno**: `localhost:5434` con el compose actual de este equipo; `localhost:5432` y `localhost:5433` corresponden a despliegues históricos u otros servicios (Postgres 17 en Windows y la base local de verificación **PostgreSQL 16.15**, respectivamente). Ver [backend/.env.example](backend/.env.example).
 - `SECRET_KEY` **requerido para uso real y aleatorio**: genera uno con `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` y guárdalo en `.env`. El valor de ejemplo es un texto de demostración previsible: nunca lo uses fuera de prácticas. No subas `.env` a Git.
 - **No usar secretos reales en esta demo académica.** Los valores demo del compose, del `.env.example` y de los usuarios sembrados son solo de práctica; las credenciales de firma viven fuera del repositorio.
 
@@ -588,7 +590,7 @@ limpio_model/
 │   ├── app/security.py                   PBKDF2 + JWT HS256
 │   ├── app/seed.py                       Siembra idempotente desde el JSON de referencia
 │   ├── db/schema.sql                     Esquema PostgreSQL
-│   ├── docker-compose.yml                Postgres 17 en host 5432 (Windows)
+│   ├── docker-compose.yml                Postgres 17 en host 5434 en este equipo (antes 5432 en Windows)
 │   └── .env.example                      DATABASE_URL / SECRET_KEY (solo demo)
 ├── tools/mock_api/                       Contrato de referencia (ya no es la API de la app)
 ├── docs/
